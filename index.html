@@ -179,7 +179,7 @@
     <!-- 研究 -->
     <section class="card">
       <h2><span class="num">3</span>研究工作量 R = R1 + R2 + R3</h2>
-      <p class="desc">R1 教研项目及成果、R2 科研项目及成果、R3 多条到账经费记录（10 分/万元）。不设上限；合作成果按排名与人数权重计分，论文可勾选“学生一作”。</p>
+      <p class="desc">R1 教研项目及成果、R2 科研项目及成果、R3 多条到账经费记录（10 分/万元）。不设上限；合作成果按排名与人数权重计分，论文可勾选“学生一作”。论文栏目提示：美术作品按版面比例折算（一个版面及以上按同级论文 50% 赋分）；论文被转载、复印的就高计分、不重复计分。</p>
       <div class="tabs">
         <button class="tab active" data-tab="r1">教研成果 R1</button>
         <button class="tab" data-tab="r2">科研成果 R2</button>
@@ -317,7 +317,7 @@ const POSITIONS = [
 ];
 const SPECIALS = [
   {id:'normal',label:'正常在岗（综合素质 + 本科 160 学时 + Y 达标）'},
-  {id:'newLess6m',label:'新入职，当年工作不足 6 个月（仅考核综合素质，Y 与 160 学时不作要求）'},
+  {id:'newLess6m',label:'新入职，当年工作不足 6 个月（仅免除 Y，本科 160 学时仍要求）'},
   {id:'highTalent',label:'引进博士/高层次人才，入职当年工作 >6 个月（前 2 个自然年仅考核 kR，不足 1 年按月折算）'},
   {id:'otherNewMore6m',label:'其他新入职人员，当年工作 >6 个月（Y 标准按实际工作月数折算）'},
   {id:'backbone',label:'当年学科骨干（须 1 门本科课；本科不足 160 学时可用研究生学时冲抵）'},
@@ -523,7 +523,7 @@ function calc(){
 
   const hoursRequired=MIN_UG;
   let hoursOk;
-  if(special==='newLess6m')hoursOk=true;
+  if(special==='highTalent'||special==='dualRole')hoursOk=true;
   else if(special==='backbone')hoursOk=(totalH>=MIN_UG&&!!state.profile.hasUgCourse);
   else hoursOk=num(state.teaching.undergrad)>=MIN_UG;
 
@@ -539,21 +539,22 @@ function calc(){
     grade='g-fail';gradeText='不合格';
     reason=special==='backbone'
       ?'学科骨干须至少完成 1 门本科课程教学，且本科 + 研究生总学时不低于 160 标准学时。'
-      :'本科教学工作量未达到最低标准 160 标准学时（本科 160 学时不按月折算）。';
+      :'本科教学工作量未达到最低标准 160 标准学时。';
   }
   else if(special==='newLess6m'){
-    grade='g-na';gradeText='合格（仅考核综合素质）';reason='新入职当年工作不足 6 个月，Y 与本科 160 学时均不作要求。';
+    grade='g-na';gradeText='合格（Y 不作要求）';reason='新入职当年工作不足 6 个月，仅免除 Y；本科 160 学时仍须完成（具体要求以学校当年度考核通知为准）。';
   }
   else if(needType==='kr'){
-    if(K*R>=need){grade='g-pass';gradeText='合格';reason='研究工作量积分 kR = '+round2(K*R)+' ≥ 折算标准 '+need+'（'+months+' 个月）。';}
-    else{grade='g-basic';gradeText='基本合格';reason='研究工作量积分 kR = '+round2(K*R)+' < 折算标准 '+need+'（'+months+' 个月）。';}
+    if(K*R>=need){grade='g-pass';gradeText='合格';reason='仅考核研究工作量 kR = '+round2(K*R)+' ≥ 折算标准 '+need+'（'+months+' 个月），本科 160 学时本年度不作要求。';}
+    else{grade='g-basic';gradeText='基本合格';reason='仅考核研究工作量 kR = '+round2(K*R)+' < 折算标准 '+need+'（'+months+' 个月）。';}
   }
   else if(special==='nearRetire'){
     grade='g-na';gradeText='合格（Y 不作要求）';reason='距法定退休年龄不足一个聘期，仅考核综合素质与本科 160 学时。';
   }
   else if(special==='dualRole'){
-    if(state.profile.hasUgCourse&&Y>=need){grade='g-pass';gradeText='合格';reason='已承担本科课程且 Y = '+Y+' ≥ 标准的一半 '+need+'。';}
-    else{grade='g-basic';gradeText='基本合格';reason=(state.profile.hasUgCourse?'':'未承担本科课程教学，或 ')+'Y 未达到标准的一半 '+need+'。';}
+    if(!state.profile.hasUgCourse){grade='g-fail';gradeText='不合格';reason='未承担本科课程教学（双肩挑人员每年须至少完成 1 门本科课程）。';}
+    else if(Y>=need){grade='g-pass';gradeText='合格';reason='已承担本科课程且 Y = '+Y+' ≥ 标准的一半 '+need+'。';}
+    else{grade='g-basic';gradeText='基本合格';reason='已承担本科课程，但 Y = '+Y+' 未达到标准的一半 '+need+'。';}
   }
   else if(Y>=need){grade='g-pass';gradeText='合格';reason='Y = '+Y+' ≥ '+need+'，达到'+pos.label+(months<12?'（按 '+months+' 个月折算）':'')+'最低标准。';}
   else{grade='g-basic';gradeText='基本合格';reason='Y = '+Y+' < '+need+'，未达到'+pos.label+(months<12?'（按 '+months+' 个月折算）':'')+'最低标准。';}
@@ -572,13 +573,13 @@ function renderAnnual(c){
   document.getElementById('annualResult').innerHTML=`
     <h3>年度考核测算： <span class="grade-badge ${c.grade}">${c.gradeText}</span></h3>
     <div class="result-line"><span>${c.needType==='kr'?'研究工作量 kR 折算标准':'适用 Y 标准'}</span><b>${c.need} 分${c.needType==='kr'?'（当前 kR = '+round2(K*c.R)+'）':''}</b></div>
-    <div class="result-line"><span>本科最低教学工作量</span><b>${c.special==='newLess6m'?'不作要求':c.special==='backbone'?'本科 + 研究生合计 ≥ 160（当前 '+num(state.teaching.undergrad)+' + '+num(state.teaching.grad)+'）':'160 学时（已完成本科 '+num(state.teaching.undergrad)+'）'}</b></div>
+    <div class="result-line"><span>本科最低教学工作量</span><b>${c.special==='highTalent'?'不作要求（仅考核 kR）':c.special==='dualRole'?'不作要求（仅需 1 门本科课）':c.special==='backbone'?'本科 + 研究生合计 ≥ 160（当前 '+num(state.teaching.undergrad)+' + '+num(state.teaching.grad)+'）':c.special==='newLess6m'?'160 学时（已完成本科 '+num(state.teaching.undergrad)+'），具体要求以通知为准':'160 学时（已完成本科 '+num(state.teaching.undergrad)+'）'}</b></div>
     <div class="result-line"><span>判定说明</span><b style="max-width:65%;text-align:right">${c.reason}</b></div>`;
   document.getElementById('teachingResult').innerHTML=`
     <h3>教学工作量积分 T</h3>
     <div class="result-line"><span>教学总标准学时 A</span><b>${num(state.teaching.undergrad)+num(state.teaching.grad)}</b></div>
     <div class="result-line"><span>T = A ÷ 160 × 60（四舍五入）</span><b>${c.T} 分（上限 200）</b></div>
-    <div class="result-line"><span>本科最低学时要求</span><b style="color:${c.hoursOk?'var(--accent)':'var(--bad)'}">${c.special==='newLess6m'?'免除':c.special==='backbone'?(num(state.teaching.undergrad)+num(state.teaching.grad)>=160?'已冲抵达标':'未达标'):(num(state.teaching.undergrad)>=160?'已完成':'未完成')}</b></div>`;
+    <div class="result-line"><span>本科最低学时要求</span><b style="color:${c.hoursOk?'var(--accent)':'var(--bad)'}">${(c.special==='highTalent'||c.special==='dualRole')?'不作要求':c.special==='backbone'?(num(state.teaching.undergrad)+num(state.teaching.grad)>=160?'已冲抵达标':'未达标'):(num(state.teaching.undergrad)>=160?'已完成':'未完成')}</b></div>`;
   document.getElementById('fundingResult').innerHTML=`
     <h3>到账经费积分 R3</h3>
     <div class="result-line"><span>共 ${state.research.fundingList.length} 条记录，逐条按 金额 × 10 × 合作权重 求和</span><b>${round2(c.r3)} 分</b></div>`;
