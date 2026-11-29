@@ -113,6 +113,29 @@
   .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(80px);background:#1f2739;color:#fff;padding:11px 20px;border-radius:10px;opacity:0;transition:.3s;z-index:99;box-shadow:0 8px 25px rgba(0,0,0,.25)}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 30px}
+  .help-panel{margin-bottom:18px;border-color:var(--brand2)}
+  .help-panel summary{font-size:14px}
+  .help-body{padding-top:6px}
+  .help-formula{margin:0 0 8px;font-size:14px}
+  .help-formula b{color:var(--brand)}
+  .help-list{margin:0 0 8px;padding-left:18px}
+  .help-list li{margin:3px 0}
+  .help-tip{font-size:12px;color:var(--muted);margin:0 0 6px}
+  .help-more{background:var(--brand);border-color:var(--brand);color:#fff;padding:7px 14px}
+  .help-more:hover{background:var(--brand2);border-color:var(--brand2)}
+  .modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal-mask[hidden]{display:none}
+  .modal{background:var(--card);color:var(--ink);border-radius:14px;box-shadow:var(--shadow);width:100%;max-width:680px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .modal-head h3{margin:0;font-size:16px}
+  .modal-close{border:none;background:none;font-size:26px;line-height:1;color:var(--muted);cursor:pointer;padding:0 4px}
+  .modal-close:hover{color:var(--ink)}
+  .modal-body{padding:16px 20px;overflow-y:auto}
+  .modal-body h4{margin:14px 0 6px;font-size:14px;color:var(--brand)}
+  .modal-body h4:first-child{margin-top:0}
+  .modal-body p{margin:4px 0}
+  .modal-body ul{margin:4px 0;padding-left:18px}
+  .modal-body li{margin:3px 0}
   #donatefloat{--bg:#fff;--ink:#1f2739;--line:#e6eaf2}
   :root[data-theme="dark"] #donatefloat{--bg:#1b2436;--ink:#e5e7eb;--line:#334155}
   @media (prefers-color-scheme: dark){
@@ -145,6 +168,20 @@
 
 <div class="wrap">
   <div class="summary" id="summary"></div>
+
+  <details class="help-panel">
+    <summary>填写说明（点击展开）</summary>
+    <div class="help-body">
+      <p class="help-formula"><b>年度积分：</b>Y = T + k×R + S（2026–2028 年，k = 2）</p>
+      <ul class="help-list">
+        <li><b>T 教学</b>：(本科 + 研究生标准学时) ÷ 160 × 60，上限 200；本科最低 160 学时。</li>
+        <li><b>R 研究</b>：教研 R1 + 科研 R2 + 到账经费 R3（10 分/万元），不设上限。</li>
+        <li><b>S 公共服务</b>：四类服务合计，上限 60，学院自定 ≤ 20。</li>
+      </ul>
+      <p class="help-tip">数据仅保存在本机浏览器；填完点「下载个人 JSON」备份。结果仅供参考，以学校正式文件为准。</p>
+      <button class="btn help-more" id="btnHelpMore" type="button">查看完整说明与特殊情形 →</button>
+    </div>
+  </details>
 
   <div class="grid">
     <!-- 基本信息 -->
@@ -293,6 +330,38 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="modal-mask" id="helpModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-head">
+      <h3 id="helpTitle">填写说明</h3>
+      <button class="modal-close" id="helpClose" type="button" aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <h4>一、年度业绩积分</h4>
+      <p><b>Y = T + k×R + S</b>。2026-01-01 至 2028-12-31 期间，系数 k = 2。</p>
+      <ul>
+        <li><b>T 教学积分</b>：四舍五入（本科标准学时 + 研究生教学与指导标准学时）÷ 160 × 60，上限 200 分；本科最低须完成 160 标准学时。</li>
+        <li><b>R 研究积分</b>：R1 教研项目及成果 + R2 科研项目及成果 + R3 到账经费（10 分/万元），不设上限；项目按立项/结项比例计分，合作成果按人数与排名权重计分。</li>
+        <li><b>S 公共服务积分</b>：学科建设与研究生教育 + 教育教学 + 科研 + 其他四类，上限 60 分，其中学院自定项目合计不超过 20 分。</li>
+      </ul>
+
+      <h4>二、特殊情形</h4>
+      <p>在「人员类别 / 特殊情形」中选择后，积分标准与考核规则会相应调整：</p>
+      <ul id="helpSpecialList"></ul>
+
+      <h4>三、等次判定</h4>
+      <p>年度考核等次参考「合格 / 基本合格 / 不合格」：综合素质考核不合格实行一票否决；本科教学未达最低学时或 Y 未达岗位标准，依次判定为基本合格或不合格。</p>
+      <p>「优秀」等次由学院按教学质量评价排名前 50% 及优秀指标确定，本工具不自动判定。</p>
+
+      <h4>四、聘期考核</h4>
+      <p>三年一周期，须同时满足：各年度考核均在基本合格及以上、年均 Y 达标、年均教研科研到账经费达标；年均经费达标但年均 Y 未达标时，满足破格条件之一可申请认定为合格。</p>
+
+      <h4>五、数据与免责</h4>
+      <p>数据仅保存在本机浏览器，可导出 JSON 备份；结果仅供参考，最终以学院和学校正式文件为准。</p>
+    </div>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -1018,6 +1087,22 @@ document.getElementById('btnTheme').onclick=()=>{
   applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark',true);
 };
 renderStatic();renderAll();
+
+// 填写说明浮窗
+(function(){
+  const mask=document.getElementById('helpModal');
+  const openBtn=document.getElementById('btnHelpMore');
+  const closeBtn=document.getElementById('helpClose');
+  if(!mask||!openBtn)return;
+  function show(){mask.hidden=false;document.body.style.overflow='hidden';}
+  function hide(){mask.hidden=true;document.body.style.overflow='';}
+  openBtn.addEventListener('click',show);
+  closeBtn.addEventListener('click',hide);
+  mask.addEventListener('click',e=>{if(e.target===mask)hide();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mask.hidden)hide();});
+  const list=document.getElementById('helpSpecialList');
+  if(list)list.innerHTML=SPECIALS.filter(s=>s.id!=='normal').map(s=>`<li>${s.label}</li>`).join('');
+})();
 </script>
 
 <!-- 赞赏浮窗 (local-donate-float skill v2) -->
