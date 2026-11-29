@@ -128,7 +128,7 @@
 <header class="app-header">
   <div class="header-inner">
     <h1>教师岗位考核自助测算 <span class="title-note">（供研究使用，结果仅供参考。打赏了也不负责. 😊）</span></h1>
-    <p>湖北民族大学 · 数学与统计学院（自然科学类）｜依据 民大发〔2025〕81号、民大校办发〔2025〕49号 / 51号｜2026–2028 年 k=2</p>
+    <p>湖北民族大学｜依据 民大发〔2025〕81号、民大校办发〔2025〕49号 / 51号｜2026–2028 年 k=2｜支持自然科学类与人文社会科学类</p>
     <div class="header-actions">
       <button class="btn solid" id="btnExport">下载个人 JSON</button>
       <button class="btn" id="btnImport">上传 JSON</button>
@@ -152,7 +152,10 @@
         <div class="field"><label>姓名</label><input type="text" data-path="profile.name" placeholder="请输入姓名"></div>
         <div class="field"><label>考核年度</label><input type="number" data-path="year" min="2026" max="2030"></div>
       </div>
-      <div class="field"><label>学院（固定为数学与统计学院，按自然科学类认定）</label><input type="text" value="数学与统计学院" disabled></div>
+      <div class="row">
+        <div class="field"><label>学院 / 部门</label><input type="text" data-path="profile.college" placeholder="例如：数学与统计学院"></div>
+        <div class="field"><label>学科类别</label><select data-path="profile.discipline"></select></div>
+      </div>
       <div class="field"><label>岗位等级</label><select data-path="profile.position"></select></div>
       <div class="field"><label>人员类别 / 特殊情形</label><select data-path="profile.special"></select></div>
       <div class="row" id="specialMonths">
@@ -227,7 +230,7 @@
     <!-- 聘期 -->
     <section class="card full">
       <h2><span class="num">5</span>聘期考核（三年）</h2>
-      <p class="desc">合格须同时满足：年度考核均在基本合格及以上、年均 Y 达标、年均教研科研到账经费达标。数学与统计学院按自然科学类经费标准；助教年均经费不作要求。</p>
+      <p class="desc">合格须同时满足：年度考核均在基本合格及以上、年均 Y 达标、年均教研科研到账经费达标。经费标准按所选学科类别取 自然科学 5/4/3 万 或 人文社科 3/2/1 万；助教不作要求。</p>
       <div id="periodicYears"></div>
       <div class="field" style="margin-top:12px"><label>破格认定条件（年均经费达标但年均 Y 未达标时，满足其一可申请认定为合格）</label>
         <select data-path="periodic.exception">
@@ -249,40 +252,26 @@
 
     <!-- 规则速查 -->
     <section class="card full">
-      <h2><span class="num">6</span>规则速查（数学与统计学院 · 自然科学类）</h2>
+      <h2><span class="num">6</span>规则速查<span style="font-size:12px;color:var(--muted);font-weight:500;margin-left:8px">（随上方学科类别切换）</span></h2>
       <div class="grid" style="gap:12px">
         <details>
           <summary>年度业绩最低标准与聘期经费标准</summary>
-          <table><thead><tr><th>岗位</th><th>Y 最低分</th><th>年均经费（万元）</th></tr></thead><tbody id="refPos"></tbody></table>
+          <table><thead><tr><th>岗位</th><th>Y 最低分</th><th id="refFundHead">年均经费（万元）</th></tr></thead><tbody id="refPos"></tbody></table>
         </details>
         <details>
-          <summary>纵向科研项目 / 横向项目级别（节选）</summary>
-          <table><thead><tr><th>级别</th><th>纵向（自然科学）</th><th>横向到账经费</th></tr></thead><tbody>
-            <tr><td>T0</td><td>创新群体、重大项目、重点研发计划、青A</td><td>≥1000 万</td></tr>
-            <tr><td>T1</td><td>重点项目、重点国际(地区)合作、青B</td><td>≥600 万</td></tr>
-            <tr><td>T2</td><td>面上项目、青C、省科技厅重大专项</td><td>≥500 万</td></tr>
-            <tr><td>T3</td><td>省基金青A/创新群体、国家出版基金</td><td>≥400 万</td></tr>
-            <tr><td>T4</td><td>国家自然科学基金地区项目、省重点研发</td><td>≥300 万</td></tr>
-            <tr><td>T5</td><td>主任基金、国际交流合作、软科学</td><td>≥100 万</td></tr>
-            <tr><td>T6</td><td>省基金面上/青年B、省联合基金</td><td>≥50 万</td></tr>
-            <tr><td>T7</td><td>省厅常规竞争性项目、恩施州科技计划</td><td>≥20 万</td></tr>
-            <tr><td>T8</td><td>其他纵向项目</td><td>其他有经费到账</td></tr>
-          </tbody></table>
+          <summary>纵向科研项目 / 横向项目级别</summary>
+          <table><thead><tr><th>级别</th><th id="refVertHead">纵向项目</th><th>横向到账经费</th></tr></thead><tbody id="refVertH"></tbody></table>
         </details>
         <details>
-          <summary>科学研究论文级别（自然科学类）</summary>
-          <table><thead><tr><th>级别</th><th>论文</th></tr></thead><tbody>
-            <tr><td>T0</td><td>Science / Nature / Cell 正刊</td></tr>
-            <tr><td>T1</td><td>中科院大类 SCI 一区；卓越计划领军期刊</td></tr>
-            <tr><td>T2</td><td>SCI 二区；卓越计划重点期刊</td></tr>
-            <tr><td>T3</td><td>SCI 三区；卓越计划梯队期刊</td></tr>
-            <tr><td>T4</td><td>SCI 四区；卓越计划高起点新刊；EI</td></tr>
-            <tr><td>T5</td><td>北大核心（未纳入T1-T4）；CSCD（未纳入T1-T4）</td></tr>
-            <tr><td>T6</td><td>其他公开发表的科学研究论文</td></tr>
-          </tbody></table>
+          <summary>科学研究论文级别</summary>
+          <table><thead><tr><th>级别</th><th id="refPaperHead">论文</th></tr></thead><tbody id="refPaper"></tbody></table>
         </details>
         <details>
-          <summary>教研项目 / 课程建设 / 教材 / 教学成果奖分值</summary>
+          <summary>科研成果奖励级别</summary>
+          <table><thead><tr><th>级别</th><th id="refAwardHead">成果奖励</th></tr></thead><tbody id="refAward"></tbody></table>
+        </details>
+        <details>
+          <summary>教研项目 / 课程建设 / 教材 / 教学成果奖分值（不分学科）</summary>
           <table><thead><tr><th>成果</th><th>级别与分值</th></tr></thead><tbody>
             <tr><td>教学改革研究项目</td><td>T0:100 T1:30 T2:20 T3:15 T4:10 T5:3 T6:2（立项/结项各50%）</td></tr>
             <tr><td>课程建设类成果</td><td>T0:100 T1:35 T2:30 T3:20 T4:15 T5:10 T6:5 T7:1</td></tr>
@@ -303,18 +292,107 @@
 'use strict';
 const K = 2, MIN_UG = 160, T_CAP = 200, S_CAP = 60;
 const POSITIONS = [
-  {id:'02',label:'教授二级岗位（专业技术二级）',title:'教授',threshold:310,funding:5},
-  {id:'03',label:'教授三级岗位（专业技术三级）',title:'教授',threshold:290,funding:5},
-  {id:'04',label:'教授四级岗位（专业技术四级）',title:'教授',threshold:270,funding:5},
-  {id:'05',label:'副教授一级岗位（专业技术五级）',title:'副教授',threshold:240,funding:4},
-  {id:'06',label:'副教授二级岗位（专业技术六级）',title:'副教授',threshold:220,funding:4},
-  {id:'07',label:'副教授三级岗位（专业技术七级）',title:'副教授',threshold:200,funding:4},
-  {id:'08',label:'讲师一级岗位（专业技术八级）',title:'讲师',threshold:170,funding:3},
-  {id:'09',label:'讲师二级岗位（专业技术九级）',title:'讲师',threshold:155,funding:3},
-  {id:'10',label:'讲师三级岗位（专业技术十级）',title:'讲师',threshold:140,funding:3},
-  {id:'11',label:'助教一级岗位（专业技术十一级）',title:'助教',threshold:110,funding:null},
-  {id:'12',label:'助教二级岗位（专业技术十二级）',title:'助教',threshold:100,funding:null}
+  {id:'02',label:'教授二级岗位（专业技术二级）',title:'教授',threshold:310},
+  {id:'03',label:'教授三级岗位（专业技术三级）',title:'教授',threshold:290},
+  {id:'04',label:'教授四级岗位（专业技术四级）',title:'教授',threshold:270},
+  {id:'05',label:'副教授一级岗位（专业技术五级）',title:'副教授',threshold:240},
+  {id:'06',label:'副教授二级岗位（专业技术六级）',title:'副教授',threshold:220},
+  {id:'07',label:'副教授三级岗位（专业技术七级）',title:'副教授',threshold:200},
+  {id:'08',label:'讲师一级岗位（专业技术八级）',title:'讲师',threshold:170},
+  {id:'09',label:'讲师二级岗位（专业技术九级）',title:'讲师',threshold:155},
+  {id:'10',label:'讲师三级岗位（专业技术十级）',title:'讲师',threshold:140},
+  {id:'11',label:'助教一级岗位（专业技术十一级）',title:'助教',threshold:110},
+  {id:'12',label:'助教二级岗位（专业技术十二级）',title:'助教',threshold:100}
 ];
+const DISCIPLINES = [
+  {id:'sci',label:'自然科学类'},
+  {id:'humanities',label:'人文社会科学类'}
+];
+const FUNDING_STD = {
+  sci:{教授:5,副教授:4,讲师:3},
+  humanities:{教授:3,副教授:2,讲师:1}
+};
+function fundNeed(pos,discipline){
+  if(pos.title==='助教')return null;
+  return FUNDING_STD[discipline]?FUNDING_STD[discipline][pos.title]:FUNDING_STD.sci[pos.title];
+}
+const REF = {
+  sci:{
+    name:'自然科学类',
+    vert:[
+      ['T0','创新群体、重大项目、重点研发计划、青A','≥1000 万'],
+      ['T1','重点项目、重点国际(地区)合作、青B','≥600 万'],
+      ['T2','面上、青C、省科技厅重大专项','≥500 万'],
+      ['T3','省基金青A/创新群体、国家出版基金','≥400 万'],
+      ['T4','国家自然科学基金地区、省重点研发','≥300 万'],
+      ['T5','主任基金、国际交流合作、软科学','≥100 万'],
+      ['T6','省基金面上/青年B、省联合基金','≥50 万'],
+      ['T7','省厅常规竞争性、恩施州科技计划','≥20 万'],
+      ['T8','其他纵向项目','其他有经费到账']
+    ],
+    paper:[
+      ['T0','Science / Nature / Cell 正刊'],
+      ['T1','中科院大类 SCI 一区；卓越计划领军期刊'],
+      ['T2','SCI 二区；卓越计划重点期刊'],
+      ['T3','SCI 三区；卓越计划梯队期刊'],
+      ['T4','SCI 四区；卓越计划高起点新刊；EI'],
+      ['T5','北大核心 / CSCD（未纳入 T1-T4）'],
+      ['T6','其他公开发表的科学研究论文']
+    ],
+    award:[
+      ['T0','国家科学技术奖一等奖及以上'],
+      ['T1','国家科学技术奖二等奖；中国高校十大科技进展奖'],
+      ['T2','教育部高等学校科学研究优秀成果奖(科学技术)一等奖及以上；省政府科学技术奖一等奖及以上'],
+      ['T3','教育部高等学校科学研究优秀成果奖(科学技术)二等奖；省政府科学技术奖二等奖；军队/国防/部委科学技术奖一等奖及以上；中国专利奖金奖'],
+      ['T4','军队/国防/部委科学技术奖二等奖；省政府科学技术奖三等奖；中国专利奖银奖；社会奖励一等奖及以上'],
+      ['T5','军队/国防/部委科学技术奖三等奖；中国专利奖优秀奖；社会奖励二等奖'],
+      ['T6','社会奖励三等奖；恩施州人民政府科学技术奖']
+    ]
+  },
+  humanities:{
+    name:'人文社会科学类',
+    vert:[
+      ['T0','国家社科重大招标/重大专项；教科·艺科规划重大；国家文化工程重大；冷门绝学团队；教育部哲社中长期重大专项','≥350 万'],
+      ['T1','国家社科重点；冷门绝学个人；教科·艺科规划重点；教育部重大(课题攻关)；教育部人文社科重点研究基地重大；马工程重大','≥250 万'],
+      ['T2','国家社科一般/青年/特殊委托/外译/后期资助；国家艺术基金一般；教科·艺科规划一般；外拨≥20万 T0 课题','≥200 万'],
+      ['T3','教科·艺科规划青年；外拨≥15万 T1 课题','≥150 万'],
+      ['T4','国家社科西部；教科·艺科规划国家西部；教育部人文社科一般；全国人大政协等招标课题','≥100 万'],
+      ['T5','教育部人文社科西部及专项；教科规划教育部重点/青年/专项；国家出版基金；省社科特别委托/重点','≥60 万'],
+      ['T6','省社科一般；国家部委常规竞争性；省科技厅软科学；省政府智力成果采购/省委省政府重大调研；省委宣传部重点调研/文艺精品创作扶持；外拨≥10万国家级','≥30 万'],
+      ['T7','省教育厅哲社；省人大政协等招标；省厅常规竞争性；中央部委内设机构全国竞争性课题；地市州社科规划','≥10 万'],
+      ['T8','其他纵向/指导性项目','其他有经费到账']
+    ],
+    paper:[
+      ['T0','《中国社会科学》（中文）期刊论文'],
+      ['T1','AMI 顶级；SSCI 一区；《新华文摘》全文转载；人民日报/光明日报/经济日报“理论”版面'],
+      ['T2','AMI 权威；SSCI 二区；人大复印资料全文转载；《新华文摘》论点摘编；《中国社会科学文摘》《高等学校文科学术文摘》全文转载；中国教育报“理论周刊”/法治日报“法学院”'],
+      ['T3','AMI 核心；CSSCI 来源；SSCI 三区'],
+      ['T4','SSCI 四区；A&HCI；特定省级日报指定版面'],
+      ['T5','CSSCI 扩展版；北大核心/CSCD（未纳入 T0-T3）；求是网/人民网/中国共产党新闻网/光明网/中国社会科学网理论文章(≥1500字)'],
+      ['T6','其他公开发表的科学研究论文']
+    ],
+    award:[
+      ['T0','教育部高等学校科学研究优秀成果奖(人文社科)一等奖及以上；国家社科基金项目优秀成果奖；中宣部“五个一工程”奖特别奖；金钟奖/荷花奖/金鸡奖/梅花奖/金鹰奖金奖'],
+      ['T1','教育部高等学校科学研究优秀成果奖(人文社科)二等奖；全国教育科学研究优秀成果奖一等奖及以上；金钟奖等银奖'],
+      ['T2','教育部…三等奖；全国教育科学研究优秀成果奖二等奖；中宣部“五个一工程”优秀作品奖；省社会科学优秀成果奖一等奖及以上；金钟奖等铜奖'],
+      ['T3','省社会科学优秀成果奖二等奖；省其它社会科学奖一等奖及以上；国家社科基金结项优秀；全国教育科学研究优秀成果奖三等奖；国家部委社科优秀成果奖一等奖及以上；湖北省“五个一工程”奖、屈原文艺奖；T0/T1 创作成果获官方金奖及以上'],
+      ['T4','省社会科学优秀成果奖三等奖；省其它社会科学奖二等奖；国家部委社科优秀成果奖二等奖；国家部委其它社科奖一等奖及以上；社会奖励一等奖及以上；T0/T1 创作获官方银奖、T2 创作获官方金奖及以上'],
+      ['T5','省其它社会科学奖三等奖；国家部委社科优秀成果奖三等奖；国家部委其它社科奖二等奖；社会奖励二等奖；T0/T1 创作获官方铜奖、T2 创作获官方银奖'],
+      ['T6','社会奖励三等奖；国家部委其它社科奖三等奖；教育厅、恩施州政府人文社科奖；T2 创作成果获官方铜奖']
+    ]
+  }
+};
+function renderRef(){
+  const d=REF[state.profile.discipline]||REF.sci;
+  document.getElementById('refFundHead').textContent=d.name+'年均经费（万元）';
+  document.getElementById('refVertHead').textContent='纵向项目（'+d.name+'）';
+  document.getElementById('refPaperHead').textContent='论文（'+d.name+'）';
+  document.getElementById('refAwardHead').textContent='成果奖励（'+d.name+'）';
+  document.getElementById('refPos').innerHTML=POSITIONS.map(p=>`<tr><td>${p.label}</td><td>${p.threshold}</td><td>${fundNeed(p,state.profile.discipline)===null?'不作要求':fundNeed(p,state.profile.discipline)}</td></tr>`).join('');
+  document.getElementById('refVertH').innerHTML=d.vert.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  document.getElementById('refPaper').innerHTML=d.paper.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  document.getElementById('refAward').innerHTML=d.award.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+}
 const SPECIALS = [
   {id:'normal',label:'正常在岗（综合素质 + 本科 160 学时 + Y 达标）'},
   {id:'newLess6m',label:'新入职，当年工作不足 6 个月（仅免除 Y，本科 160 学时仍要求）'},
@@ -425,7 +503,7 @@ function uid(){return Math.random().toString(36).slice(2,10)}
 function defaultState(){
   return {
     schemaVersion:2, year:2026,
-    profile:{name:'',position:'08',special:'normal',workMonths:12,qualityPass:true,hasUgCourse:true},
+    profile:{name:'',college:'数学与统计学院',discipline:'sci',position:'08',special:'normal',workMonths:12,qualityPass:true,hasUgCourse:true},
     teaching:{undergrad:0,grad:0},
     research:{r1:[],r2:[],fundingList:[]},
     service:{items:[],collegeDefined:0},
@@ -589,7 +667,7 @@ function renderAnnual(c){
     <div class="result-line"><span>计入年度积分（上限 60）</span><b>${c.S} 分</b></div>`;
   const p=state.periodic,ys=p.years,avgY=ys.reduce((a,x)=>a+num(x.y),0)/3,avgF=ys.reduce((a,x)=>a+num(x.funding),0)/3;
   const yNeed=state.profile.special==='dualRole'?c.pos.threshold/2:c.pos.threshold;
-  const fNeed=c.pos.funding;
+  const fNeed=fundNeed(c.pos,state.profile.discipline);
   const yearsOk=ys.every(x=>x.grade!=='不合格');
   const yOk=avgY>=yNeed, fOk=fNeed===null||avgF>=fNeed;
   let pGrade='不合格',pReason='';
@@ -604,7 +682,7 @@ function renderAnnual(c){
   document.getElementById('periodicResult').innerHTML=`
     <h3>聘期考核结论： <span class="grade-badge ${pGrade==='合格'?'g-pass':pGrade==='不合格'?'g-fail':'g-na'}">${pGrade}</span></h3>
     <div class="result-line"><span>年均工作业绩积分 Y</span><b>${round2(avgY)} / ${yNeed}</b></div>
-    <div class="result-line"><span>年均教研科研到账经费（数学与统计学院按自然科学）</span><b>${fNeed===null?'不作要求':round2(avgF)+' / '+fNeed+' 万元'}</b></div>
+    <div class="result-line"><span>年均教研科研到账经费（${REF[state.profile.discipline]?REF[state.profile.discipline].name:'自然科学类'}）</span><b>${fNeed===null?'不作要求':round2(avgF)+' / '+fNeed+' 万元'}</b></div>
     <div class="result-line"><span>三年年度考核均基本合格及以上</span><b>${yearsOk?'是':'否'}</b></div>
     <div class="result-line"><span>判定说明</span><b style="max-width:65%;text-align:right">${pReason}</b></div>`;
 }
@@ -685,12 +763,13 @@ function updateConditionalFields(){
 function renderStatic(){
   document.querySelector('[data-path="profile.position"]').innerHTML=POSITIONS.map(p=>`<option value="${p.id}">${p.label}</option>`).join('');
   document.querySelector('[data-path="profile.special"]').innerHTML=SPECIALS.map(s=>`<option value="${s.id}">${s.label}</option>`).join('');
-  document.getElementById('refPos').innerHTML=POSITIONS.map(p=>`<tr><td>${p.label}</td><td>${p.threshold}</td><td>${p.funding===null?'不作要求':p.funding}</td></tr>`).join('');
+  document.querySelector('[data-path="profile.discipline"]').innerHTML=DISCIPLINES.map(d=>`<option value="${d.id}">${d.label}</option>`).join('');
 }
 function renderAll(){
   const p=state.profile;
   const set=(sel,val)=>{const e=document.querySelector(sel);if(e)e.value=val};
   set('[data-path="year"]',state.year);set('[data-path="profile.name"]',p.name);
+  set('[data-path="profile.college"]',p.college);set('[data-path="profile.discipline"]',p.discipline);
   set('[data-path="profile.position"]',p.position);set('[data-path="profile.special"]',p.special);
   set('[data-path="profile.workMonths"]',p.workMonths);
   set('[data-path="teaching.undergrad"]',state.teaching.undergrad);set('[data-path="teaching.grad"]',state.teaching.grad);
@@ -699,6 +778,7 @@ function renderAll(){
   document.getElementById('qualityPass').checked=!!p.qualityPass;
   document.getElementById('hasUgCourse').checked=!!p.hasUgCourse;
   updateConditionalFields();
+  renderRef();
   renderLists();renderPeriodicYears();update();
 }
 function setPath(obj,path,val){
@@ -726,6 +806,7 @@ document.addEventListener('input',e=>{
     if(t.type==='number')v=num(v,0);
     setPath(state,t.dataset.path,v);
     if(t.dataset.path==='profile.special')updateConditionalFields();
+    if(t.dataset.path==='profile.discipline')renderRef();
     update();return;
   }
   const row=t.closest('[data-item-type]');
