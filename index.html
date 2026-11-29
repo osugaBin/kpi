@@ -55,6 +55,7 @@
   .item-grid .mini{flex:1 1 110px;min-width:90px}
   .item-grid .mini:first-child{flex:2 1 210px}
   .item-grid .mini label{font-size:10px;color:var(--muted);display:block;margin-bottom:3px}
+  .item-grid .mini input[type=checkbox]{width:auto;height:34px}
   .score-pill{background:#eef2ff;color:var(--brand);font-weight:800;border-radius:8px;padding:9px 8px;text-align:center;flex:0 0 68px;min-height:38px;display:flex;align-items:center;justify-content:center}
   .icon-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;color:var(--bad);height:38px;flex:0 0 40px}
   .icon-btn:hover{background:#fdeaea}
@@ -120,10 +121,10 @@
       <div class="field"><label>岗位等级</label><select data-path="profile.position"></select></div>
       <div class="field"><label>人员类别 / 特殊情形</label><select data-path="profile.special"></select></div>
       <div class="row" id="specialMonths">
-        <div class="field"><label>本年度实际工作月数（不足 12 个月按比例折算）</label><input type="number" data-path="profile.workMonths" min="1" max="12"></div>
+        <div class="field"><label>本年度实际在岗工作月数（1-12，用于折算 Y / kR 标准）</label><input type="number" data-path="profile.workMonths" min="1" max="12"></div>
       </div>
       <div class="checkline"><input type="checkbox" id="qualityPass"><label for="qualityPass" style="margin:0">综合素质考核合格（德、能、勤、廉）</label></div>
-      <div class="checkline"><input type="checkbox" id="hasUgCourse"><label for="hasUgCourse" style="margin:0">本年度至少完成 1 门本科课程教学（双肩挑要求）</label></div>
+      <div class="checkline" id="hasUgCourseRow"><input type="checkbox" id="hasUgCourse"><label for="hasUgCourse" style="margin:0">本年度至少完成 1 门本科课程教学（双肩挑 / 学科骨干要求）</label></div>
       <div class="result-box" id="annualResult"></div>
       <div class="hint">“优秀”等次由学院按教学质量评价排名前 50% 及优秀指标确定，本工具不自动判定。</div>
     </section>
@@ -143,7 +144,7 @@
     <!-- 研究 -->
     <section class="card">
       <h2><span class="num">3</span>研究工作量 R = R1 + R2 + R3</h2>
-      <p class="desc">R1 教研项目及成果、R2 科研项目及成果、R3 教研科研到账经费（10 分/万元）。不设上限。按合作类成果权重计分。</p>
+      <p class="desc">R1 教研项目及成果、R2 科研项目及成果、R3 多条到账经费记录（10 分/万元）。不设上限；合作成果按排名与人数权重计分，论文可勾选“学生一作”。</p>
       <div class="tabs">
         <button class="tab active" data-tab="r1">教研成果 R1</button>
         <button class="tab" data-tab="r2">科研成果 R2</button>
@@ -158,13 +159,10 @@
         <button class="add-btn" data-add="r2">+ 添加科研成果</button>
       </div>
       <div class="tabpane" id="pane-r3">
-        <div class="row">
-          <div class="field"><label>本年度教研科研到账经费（万元）</label><input type="number" data-path="research.funding.amount" min="0" step="0.01"></div>
-          <div class="field"><label>到账经费排名（第几完成人）</label><input type="number" data-path="research.funding.rank" min="1" max="20"></div>
-          <div class="field"><label>参与人数</label><input type="number" data-path="research.funding.people" min="1" max="20"></div>
-        </div>
-        <div class="result-box" id="fundingResult"></div>
-        <div class="hint">同一项目或成果转化的到账经费与级别可叠加计分；经费按合作类成果权重计分。聘期年均教研科研到账经费另见第 5 节。</div>
+        <div class="item-list" id="list-funding"></div>
+        <button class="add-btn" data-add="funding">+ 添加到账经费记录</button>
+        <div class="result-box" id="fundingResult" style="margin-top:12px"></div>
+        <div class="hint">每条经费按 金额 × 10 × 合作权重 计分后求和；同一项目或成果转化的到账经费与级别可叠加计分。聘期年均教研科研到账经费另见第 5 节。</div>
       </div>
       <details>
         <summary>合作类成果权重表（点击展开）</summary>
@@ -194,7 +192,7 @@
     <!-- 聘期 -->
     <section class="card full">
       <h2><span class="num">5</span>聘期考核（三年）</h2>
-      <p class="desc">合格须同时满足：年度考核均在基本合格及以上、年均 Y 达标、年均教研科研到账经费达标。数学与统计学院属自然科学学院。</p>
+      <p class="desc">合格须同时满足：年度考核均在基本合格及以上、年均 Y 达标、年均教研科研到账经费达标。数学与统计学院按自然科学类经费标准；助教年均经费不作要求。</p>
       <div id="periodicYears"></div>
       <div class="field" style="margin-top:12px"><label>破格认定条件（年均经费达标但年均 Y 未达标时，满足其一可申请认定为合格）</label>
         <select data-path="periodic.exception">
@@ -279,19 +277,20 @@ const POSITIONS = [
   {id:'08',label:'讲师一级岗位（专业技术八级）',title:'讲师',threshold:170,funding:3},
   {id:'09',label:'讲师二级岗位（专业技术九级）',title:'讲师',threshold:155,funding:3},
   {id:'10',label:'讲师三级岗位（专业技术十级）',title:'讲师',threshold:140,funding:3},
-  {id:'11',label:'助教一级岗位（专业技术十一级）',title:'助教',threshold:110,funding:0},
-  {id:'12',label:'助教二级岗位（专业技术十二级）',title:'助教',threshold:100,funding:0}
+  {id:'11',label:'助教一级岗位（专业技术十一级）',title:'助教',threshold:110,funding:null},
+  {id:'12',label:'助教二级岗位（专业技术十二级）',title:'助教',threshold:100,funding:null}
 ];
 const SPECIALS = [
-  {id:'normal',label:'正常在岗'},
-  {id:'newLess6m',label:'新入职，当年工作不足 6 个月（Y 不作要求）'},
-  {id:'highTalent',label:'引进博士/高层次人才，入职当年工作 >6 个月（前 2 个自然年仅考核 kR）'},
-  {id:'backbone',label:'当年学科骨干（研究生教学可冲抵本科 160 学时）'},
-  {id:'dualRole',label:'双肩挑 / 兼任管理岗位（Y 达标准一半）'},
-  {id:'nearRetire',label:'距法定退休年龄不足一个聘期（仅考核综合素质与 160 学时）'},
-  {id:'fullTimeStudy',label:'脱产研修 / 访学 / 挂职 / 在职读博（Y 不作要求）'},
-  {id:'service',label:'博士服务团 / 科技副总等技术服务（Y 不作要求）'},
-  {id:'leave',label:'产假 / 病假（Y 不作要求）'}
+  {id:'normal',label:'正常在岗（综合素质 + 本科 160 学时 + Y 达标）'},
+  {id:'newLess6m',label:'新入职，当年工作不足 6 个月（仅考核综合素质，Y 与 160 学时不作要求）'},
+  {id:'highTalent',label:'引进博士/高层次人才，入职当年工作 >6 个月（前 2 个自然年仅考核 kR，不足 1 年按月折算）'},
+  {id:'otherNewMore6m',label:'其他新入职人员，当年工作 >6 个月（Y 标准按实际工作月数折算）'},
+  {id:'backbone',label:'当年学科骨干（须 1 门本科课；本科不足 160 学时可用研究生学时冲抵）'},
+  {id:'dualRole',label:'双肩挑 / 兼任管理岗位（须 1 门本科课，Y 达标准一半）'},
+  {id:'nearRetire',label:'距法定退休年龄不足一个聘期（仅考核综合素质与本科 160 学时）'},
+  {id:'fullTimeStudy',label:'脱产研修 / 访学 / 挂职 / 在职读博（按在岗月数折算 Y 标准）'},
+  {id:'service',label:'博士服务团 / 科技副总等技术服务（按在岗月数折算 Y 标准）'},
+  {id:'leave',label:'产假 / 病假（按在岗月数折算 Y 标准）'}
 ];
 const STAGES = {
   project:[['both','立项+结项（100%）',1],['start','仅立项（50%）',.5],['end','仅结项（50%）',.5]],
@@ -367,7 +366,7 @@ const SERVICE_ITEMS = [
   {id:'s40',cat:'科研类服务',name:'担任省级/地厅级科技协会正副主席',base:40},
   {id:'s41',cat:'科研类服务',name:'担任省级/地厅级科技协会正副秘书长',base:20},
   {id:'s42',cat:'科研类服务',name:'团队申报建设省级及以上科研平台',base:60},
-  {id:'s43',cat:'科研类服务',name:'担任校级省级及以上科研平台负责人',base:60},
+  {id:'s43',cat:'科研类服务',name:'担任我校省级及以上重点实验室、工程中心、人文社科基地等科研平台负责人',base:60},
   {id:'s44',cat:'其他类服务',name:'经学校选派到基层锻炼',base:60},
   {id:'s45',cat:'其他类服务',name:'申报国家级党建、团建项目',base:60},
   {id:'s46',cat:'其他类服务',name:'申报省级党建、团建项目',base:40},
@@ -389,16 +388,50 @@ const LS_KEY = 'hbmu_kpi_v1';
 function uid(){return Math.random().toString(36).slice(2,10)}
 function defaultState(){
   return {
-    schemaVersion:1, year:2026,
+    schemaVersion:2, year:2026,
     profile:{name:'',position:'08',special:'normal',workMonths:12,qualityPass:true,hasUgCourse:true},
     teaching:{undergrad:0,grad:0},
-    research:{r1:[],r2:[],funding:{amount:0,rank:1,people:1}},
+    research:{r1:[],r2:[],fundingList:[]},
     service:{items:[],collegeDefined:0},
     periodic:{years:[{y:0,funding:0,grade:'合格'},{y:0,funding:0,grade:'合格'},{y:0,funding:0,grade:'合格'}],exception:''}
   };
 }
+function normalizeItem(it,type){
+  const o=Object.assign({},it);
+  o.id=o.id||uid();o.catType=type;
+  o.rank=num(o.rank,1);o.people=num(o.people,1);
+  if(type==='r1'||type==='r2')o.studentFirst=!!o.studentFirst;
+  return o;
+}
+function normalizeState(d){
+  const base=defaultState();
+  if(!d||typeof d!=='object')return base;
+  const research=d.research||{};
+  let fundingList=Array.isArray(research.fundingList)?research.fundingList.slice():[];
+  if(!fundingList.length){
+    const old=research.funding;
+    if(old&&num(old.amount,0)>0){
+      fundingList=[{id:uid(),note:'旧版经费记录',amount:num(old.amount,0),rank:num(old.rank,1),people:num(old.people,1)}];
+    }
+  }
+  fundingList=fundingList.map(x=>({id:x.id||uid(),note:x.note||'',amount:num(x.amount,0),rank:num(x.rank,1),people:num(x.people,1)}));
+  const items=Array.isArray((d.service||{}).items)?d.service.items.map(x=>Object.assign({months:12},x)):[];
+  const years=(Array.isArray((d.periodic||{}).years)&&d.periodic.years.length===3)?d.periodic.years.map(x=>Object.assign({},x)):base.periodic.years;
+  return {
+    schemaVersion:2, year:d.year||base.year,
+    profile:Object.assign({},base.profile,d.profile||{}),
+    teaching:Object.assign({},base.teaching,d.teaching||{}),
+    research:{
+      r1:Array.isArray(research.r1)?research.r1.map(x=>normalizeItem(x,'r1')):[],
+      r2:Array.isArray(research.r2)?research.r2.map(x=>normalizeItem(x,'r2')):[],
+      fundingList:fundingList
+    },
+    service:{items:items,collegeDefined:num((d.service||{}).collegeDefined,0)},
+    periodic:Object.assign({},base.periodic,d.periodic||{},{years:years})
+  };
+}
 let state = load() || defaultState();
-function load(){try{const s=localStorage.getItem(LS_KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function load(){try{const s=localStorage.getItem(LS_KEY);return s?normalizeState(JSON.parse(s)):null}catch(e){return null}}
 function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state))}catch(e){}}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
 function num(v,d=0){const n=parseFloat(v);return isFinite(n)?n:d}
@@ -428,51 +461,67 @@ function stageMult(item){
   return found?found[2]:1;
 }
 function itemScore(item){
-  return round2(baseScore(item)*weight(item.rank,item.people)*stageMult(item));
+  const rank=item.studentFirst?1:item.rank;
+  return round2(baseScore(item)*weight(rank,item.people)*stageMult(item));
+}
+function fundingScore(it){
+  return round2(num(it.amount,0)*10*weight(it.rank,it.people));
 }
 function serviceScore(it){
   const base=(SERVICE_ITEMS.find(x=>x.id===it.item)||SERVICE_ITEMS[0]).base;
-  return round2(base*num(it.count,1)*weight(it.rank,it.people));
+  return round2(base*num(it.count,1)*weight(it.rank,it.people)*num(it.months,12)/12);
 }
 function calc(){
   const pos=catById(POSITIONS,state.profile.position);
+  const special=state.profile.special;
+  const months=num(state.profile.workMonths,12);
   const totalH=num(state.teaching.undergrad)+num(state.teaching.grad);
   const T=Math.min(T_CAP,Math.round(totalH/MIN_UG*60));
   const r1=state.research.r1.reduce((a,x)=>a+itemScore(x),0);
   const r2=state.research.r2.reduce((a,x)=>a+itemScore(x),0);
-  const f=state.research.funding;
-  const r3=round2(num(f.amount)*10*weight(f.rank,f.people));
+  const r3=round2(state.research.fundingList.reduce((a,x)=>a+fundingScore(x),0));
   const R=round2(r1+r2+r3);
   const sRaw=state.service.items.reduce((a,x)=>a+serviceScore(x),0)+num(state.service.collegeDefined);
   const S=Math.min(S_CAP,round2(sRaw));
   const Y=round2(T+K*R+S);
-  const special=state.profile.special;
-  let hoursRequired=160;
-  if(['newLess6m','highTalent','fullTimeStudy','service','leave'].includes(special)){
-    hoursRequired=160*num(state.profile.workMonths,12)/12;
-  }
-  const hoursOk=(special==='backbone')
-    ? totalH>=hoursRequired
-    : num(state.teaching.undergrad)>=hoursRequired;
+
+  const hoursRequired=MIN_UG;
+  let hoursOk;
+  if(special==='newLess6m')hoursOk=true;
+  else if(special==='backbone')hoursOk=(totalH>=MIN_UG&&!!state.profile.hasUgCourse);
+  else hoursOk=num(state.teaching.undergrad)>=MIN_UG;
+
+  const prorated=round2(pos.threshold*months/12);
+  let needType='y',need=pos.threshold;
+  if(special==='highTalent'){needType='kr';need=round2(({教授:110,副教授:80,讲师:60,助教:0})[pos.title]*months/12);}
+  else if(['otherNewMore6m','fullTimeStudy','service','leave'].includes(special)){need=prorated;}
+  else if(special==='dualRole'){need=round2(pos.threshold/2);}
+
   let grade='g-na',gradeText='—',reason='';
   if(state.profile.qualityPass===false){grade='g-fail';gradeText='不合格';reason='综合素质考核不合格，实行一票否决。';}
-  else if(!hoursOk){grade='g-fail';gradeText='不合格';reason='本科教学工作量未达到最低标准 '+round2(hoursRequired)+' 标准学时。';}
-  else if(['newLess6m','nearRetire','fullTimeStudy','service','leave'].includes(special)){
-    grade='g-na';gradeText='合格（业绩积分不作要求）';reason='按文件规定，该情形下年度工作业绩积分（Y）不作要求。';
+  else if(!hoursOk){
+    grade='g-fail';gradeText='不合格';
+    reason=special==='backbone'
+      ?'学科骨干须至少完成 1 门本科课程教学，且本科 + 研究生总学时不低于 160 标准学时。'
+      :'本科教学工作量未达到最低标准 160 标准学时（本科 160 学时不按月折算）。';
   }
-  else if(special==='highTalent'){
-    const need=({教授:110,副教授:80,讲师:60,助教:0})[pos.title]*num(state.profile.workMonths,12)/12;
-    if(K*R>=need){grade='g-pass';gradeText='合格';reason='研究工作量积分 kR = '+round2(K*R)+' ≥ 标准 '+round2(need)+'。';}
-    else{grade='g-basic';gradeText='基本合格';reason='研究工作量积分 kR = '+round2(K*R)+' < 标准 '+round2(need)+'。';}
+  else if(special==='newLess6m'){
+    grade='g-na';gradeText='合格（仅考核综合素质）';reason='新入职当年工作不足 6 个月，Y 与本科 160 学时均不作要求。';
+  }
+  else if(needType==='kr'){
+    if(K*R>=need){grade='g-pass';gradeText='合格';reason='研究工作量积分 kR = '+round2(K*R)+' ≥ 折算标准 '+need+'（'+months+' 个月）。';}
+    else{grade='g-basic';gradeText='基本合格';reason='研究工作量积分 kR = '+round2(K*R)+' < 折算标准 '+need+'（'+months+' 个月）。';}
+  }
+  else if(special==='nearRetire'){
+    grade='g-na';gradeText='合格（Y 不作要求）';reason='距法定退休年龄不足一个聘期，仅考核综合素质与本科 160 学时。';
   }
   else if(special==='dualRole'){
-    const need=pos.threshold/2;
-    if(state.profile.hasUgCourse && Y>=need){grade='g-pass';gradeText='合格';reason='已承担本科课程且 Y ≥ 标准的一半（'+round2(need)+'）。';}
-    else{grade='g-basic';gradeText='基本合格';reason=(state.profile.hasUgCourse?'':'未承担本科课程教学，或 ')+'Y 未达到标准的一半（'+round2(need)+'）。';}
+    if(state.profile.hasUgCourse&&Y>=need){grade='g-pass';gradeText='合格';reason='已承担本科课程且 Y = '+Y+' ≥ 标准的一半 '+need+'。';}
+    else{grade='g-basic';gradeText='基本合格';reason=(state.profile.hasUgCourse?'':'未承担本科课程教学，或 ')+'Y 未达到标准的一半 '+need+'。';}
   }
-  else if(Y>=pos.threshold){grade='g-pass';gradeText='合格';reason='Y = '+Y+' ≥ '+pos.threshold+'，达到 '+pos.label+' 最低标准。';}
-  else{grade='g-basic';gradeText='基本合格';reason='Y = '+Y+' < '+pos.threshold+'，未达到 '+pos.label+' 最低标准。';}
-  return {pos,T,R,r1,r2,r3,S,sRaw,Y,hoursRequired,hoursOk,grade,gradeText,reason};
+  else if(Y>=need){grade='g-pass';gradeText='合格';reason='Y = '+Y+' ≥ '+need+'，达到'+pos.label+(months<12?'（按 '+months+' 个月折算）':'')+'最低标准。';}
+  else{grade='g-basic';gradeText='基本合格';reason='Y = '+Y+' < '+need+'，未达到'+pos.label+(months<12?'（按 '+months+' 个月折算）':'')+'最低标准。';}
+  return {pos,special,T,R,r1,r2,r3,S,sRaw,Y,hoursRequired,hoursOk,need,needType,grade,gradeText,reason};
 }
 function renderSummary(c){
   document.getElementById('summary').innerHTML=`
@@ -480,23 +529,23 @@ function renderSummary(c){
     <div class="sum-item"><div class="lbl">教学 T</div><div class="val">${c.T}<small> / 200</small></div></div>
     <div class="sum-item"><div class="lbl">研究 R</div><div class="val">${round2(c.R)}<small> R1 ${round2(c.r1)} + R2 ${round2(c.r2)} + R3 ${round2(c.r3)}</small></div></div>
     <div class="sum-item"><div class="lbl">公共服务 S</div><div class="val">${c.S}<small> / 60</small></div></div>
-    <div class="sum-item" style="grid-column:span 2" title="Y = T + kR + S = ${c.T} + 2 × ${round2(c.R)} + ${c.S} = ${c.Y}"><div class="lbl">年度业绩积分 Y</div><div class="val" style="font-size:28px;color:var(--brand)">${c.Y}<small> / 标准 ${c.pos.threshold}</small></div></div>
+    <div class="sum-item" style="grid-column:span 2" title="Y = T + kR + S = ${c.T} + 2 × ${round2(c.R)} + ${c.S} = ${c.Y}"><div class="lbl">年度业绩积分 Y</div><div class="val" style="font-size:28px;color:var(--brand)">${c.Y}<small> / ${c.needType==='kr'?'kR 标准':'标准'} ${c.need}</small></div></div>
     <div class="sum-item"><div class="lbl">年度考核等次（参考）</div><div class="val" style="font-size:14px"><span class="grade-badge ${c.grade}">${c.gradeText}</span></div></div>`;
 }
 function renderAnnual(c){
   document.getElementById('annualResult').innerHTML=`
     <h3>年度考核测算： <span class="grade-badge ${c.grade}">${c.gradeText}</span></h3>
-    <div class="result-line"><span>岗位最低 Y 标准</span><b>${c.pos.threshold} 分</b></div>
-    <div class="result-line"><span>本科最低教学工作量</span><b>${round2(c.hoursRequired)} 学时（已完成 ${num(state.teaching.undergrad)}）</b></div>
+    <div class="result-line"><span>${c.needType==='kr'?'研究工作量 kR 折算标准':'适用 Y 标准'}</span><b>${c.need} 分${c.needType==='kr'?'（当前 kR = '+round2(K*c.R)+'）':''}</b></div>
+    <div class="result-line"><span>本科最低教学工作量</span><b>${c.special==='newLess6m'?'不作要求':c.special==='backbone'?'本科 + 研究生合计 ≥ 160（当前 '+num(state.teaching.undergrad)+' + '+num(state.teaching.grad)+'）':'160 学时（已完成本科 '+num(state.teaching.undergrad)+'）'}</b></div>
     <div class="result-line"><span>判定说明</span><b style="max-width:65%;text-align:right">${c.reason}</b></div>`;
   document.getElementById('teachingResult').innerHTML=`
     <h3>教学工作量积分 T</h3>
     <div class="result-line"><span>教学总标准学时 A</span><b>${num(state.teaching.undergrad)+num(state.teaching.grad)}</b></div>
     <div class="result-line"><span>T = A ÷ 160 × 60（四舍五入）</span><b>${c.T} 分（上限 200）</b></div>
-    <div class="result-line"><span>是否完成本科最低学时</span><b style="color:${c.hoursOk?'var(--accent)':'var(--bad)'}">${c.hoursOk?'已完成':'未完成'}</b></div>`;
+    <div class="result-line"><span>本科最低学时要求</span><b style="color:${c.hoursOk?'var(--accent)':'var(--bad)'}">${c.special==='newLess6m'?'免除':c.special==='backbone'?(num(state.teaching.undergrad)+num(state.teaching.grad)>=160?'已冲抵达标':'未达标'):(num(state.teaching.undergrad)>=160?'已完成':'未完成')}</b></div>`;
   document.getElementById('fundingResult').innerHTML=`
     <h3>到账经费积分 R3</h3>
-    <div class="result-line"><span>${num(state.research.funding.amount)} 万元 × 10 × 权重 ${weight(state.research.funding.rank,state.research.funding.people).toFixed(2)}</span><b>${round2(c.r3)} 分</b></div>`;
+    <div class="result-line"><span>共 ${state.research.fundingList.length} 条记录，逐条按 金额 × 10 × 合作权重 求和</span><b>${round2(c.r3)} 分</b></div>`;
   document.getElementById('serviceResult').innerHTML=`
     <h3>公共服务积分 S</h3>
     <div class="result-line"><span>各项合计（含学院自定 ${num(state.service.collegeDefined)} 分）</span><b>${round2(c.sRaw)} 分</b></div>
@@ -505,16 +554,20 @@ function renderAnnual(c){
   const yNeed=state.profile.special==='dualRole'?c.pos.threshold/2:c.pos.threshold;
   const fNeed=c.pos.funding;
   const yearsOk=ys.every(x=>x.grade!=='不合格');
-  const yOk=avgY>=yNeed, fOk=avgF>=fNeed;
+  const yOk=avgY>=yNeed, fOk=fNeed===null||avgF>=fNeed;
   let pGrade='不合格',pReason='';
   if(!yearsOk){pReason='存在年度考核不合格的年份。';}
-  else if(yOk&&fOk){pGrade='合格';pReason='年度考核均基本合格及以上，年均 Y 与年均到账经费均达标。';}
-  else if(fOk&&p.exception){pGrade='可申请认定为合格（需审批）';pReason='年均经费达标，且满足破格条件 '+p.exception+'，可申请认定合格。';}
-  else{pReason='年均 Y '+round2(avgY)+'（标准 '+yNeed+'）或年均经费 '+round2(avgF)+' 万元（标准 '+fNeed+'）未达标。';}
+  else if(yOk&&fOk){pGrade='合格';pReason='年度考核均基本合格及以上，年均 Y 达标'+(fNeed===null?'，助教年均经费不作要求':'，年均到账经费达标')+'。';}
+  else if(fOk&&p.exception){pGrade='可申请认定为合格（需审批）';pReason=(fNeed===null?'经费不作要求':'年均经费达标')+'，且满足破格条件 '+p.exception+'，可申请认定合格。';}
+  else{
+    const parts=['年均 Y '+round2(avgY)+'（标准 '+yNeed+'）未达标'];
+    if(fNeed!==null)parts.push('年均经费 '+round2(avgF)+' 万元（标准 '+fNeed+'）未达标');
+    pReason=parts.join('，')+'。';
+  }
   document.getElementById('periodicResult').innerHTML=`
     <h3>聘期考核结论： <span class="grade-badge ${pGrade==='合格'?'g-pass':pGrade==='不合格'?'g-fail':'g-na'}">${pGrade}</span></h3>
     <div class="result-line"><span>年均工作业绩积分 Y</span><b>${round2(avgY)} / ${yNeed}</b></div>
-    <div class="result-line"><span>年均教研科研到账经费（数学与统计学院按自然科学）</span><b>${round2(avgF)} / ${fNeed} 万元</b></div>
+    <div class="result-line"><span>年均教研科研到账经费（数学与统计学院按自然科学）</span><b>${fNeed===null?'不作要求':round2(avgF)+' / '+fNeed+' 万元'}</b></div>
     <div class="result-line"><span>三年年度考核均基本合格及以上</span><b>${yearsOk?'是':'否'}</b></div>
     <div class="result-line"><span>判定说明</span><b style="max-width:65%;text-align:right">${pReason}</b></div>`;
 }
@@ -530,11 +583,12 @@ function itemRow(item){
   const levOpts=levels.map(l=>`<option value="${l}" ${l===item.level?'selected':''}>${l}</option>`).join('');
   const roleOpts=cat.roles?`<div class="mini"><label>角色</label><select data-field="role"><option ${item.role==='主编'?'selected':''}>主编</option><option ${item.role==='副主编'?'selected':''}>副主编</option></select></div>`:'';
   const stageOpts=`<div class="mini"><label>阶段</label><select data-field="stage">${stages.map(s=>`<option value="${s[0]}" ${s[0]===item.stage?'selected':''}>${s[1]}</option>`).join('')}</select></div>`;
+  const paperOpts=(item.category==='jxlw'||item.category==='kylw')?`<div class="mini"><label>学生一作（本人为第一导师）</label><input type="checkbox" data-field="studentFirst" ${item.studentFirst?'checked':''}></div>`:'';
   return `<div class="item" data-item-type="${isR1?'r1':'r2'}" data-item-id="${item.id}">
     <div class="item-grid">
       <div class="mini"><label>成果类别</label><select data-field="category">${opts}</select></div>
       <div class="mini"><label>级别</label><select data-field="level">${levOpts}</select></div>
-      ${roleOpts}${stageOpts}
+      ${roleOpts}${stageOpts}${paperOpts}
       <div class="mini"><label>排名</label><input type="number" data-field="rank" min="1" max="20" value="${item.rank}"></div>
       <div class="mini"><label>人数</label><input type="number" data-field="people" min="1" max="20" value="${item.people}"></div>
       <div class="mini"><label>成果名称（备注）</label><input type="text" data-field="note" value="${(item.note||'').replace(/"/g,'&quot;')}" placeholder="选填"></div>
@@ -553,7 +607,20 @@ function serviceRow(it){
       <div class="mini"><label>次数/数量</label><input type="number" data-field="count" min="1" max="100" value="${it.count}"></div>
       <div class="mini"><label>排名</label><input type="number" data-field="rank" min="1" max="20" value="${it.rank}"></div>
       <div class="mini"><label>人数</label><input type="number" data-field="people" min="1" max="20" value="${it.people}"></div>
+      <div class="mini"><label>在岗月数</label><input type="number" data-field="months" min="1" max="12" value="${num(it.months,12)}"></div>
       <div class="score-pill" data-role="score">${serviceScore(it)}</div>
+      <button class="icon-btn" data-remove="${it.id}" title="删除">×</button>
+    </div>
+  </div>`;
+}
+function fundingRow(it){
+  return `<div class="item" data-item-type="funding" data-item-id="${it.id}">
+    <div class="item-grid">
+      <div class="mini"><label>项目名称 / 备注</label><input type="text" data-field="note" value="${(it.note||'').replace(/"/g,'&quot;')}" placeholder="选填"></div>
+      <div class="mini"><label>到账经费（万元）</label><input type="number" data-field="amount" min="0" step="0.01" value="${num(it.amount,0)}"></div>
+      <div class="mini"><label>排名</label><input type="number" data-field="rank" min="1" max="20" value="${it.rank}"></div>
+      <div class="mini"><label>参与人数</label><input type="number" data-field="people" min="1" max="20" value="${it.people}"></div>
+      <div class="score-pill" data-role="score">${fundingScore(it)}</div>
       <button class="icon-btn" data-remove="${it.id}" title="删除">×</button>
     </div>
   </div>`;
@@ -561,6 +628,7 @@ function serviceRow(it){
 function renderLists(){
   document.getElementById('list-r1').innerHTML=state.research.r1.map(itemRow).join('');
   document.getElementById('list-r2').innerHTML=state.research.r2.map(itemRow).join('');
+  document.getElementById('list-funding').innerHTML=state.research.fundingList.map(fundingRow).join('');
   document.getElementById('list-service').innerHTML=state.service.items.map(serviceRow).join('');
 }
 function renderPeriodicYears(){
@@ -572,10 +640,15 @@ function renderPeriodicYears(){
       <div class="field"><label>&nbsp;</label><button class="btn" style="background:var(--brand);border-color:var(--brand)" data-fill-year="${i}">用当前年度 Y 填入</button></div>
     </div>`).join('');
 }
+function updateConditionalFields(){
+  const sp=state.profile.special;
+  document.getElementById('specialMonths').style.display=['highTalent','otherNewMore6m','fullTimeStudy','service','leave'].includes(sp)?'':'none';
+  document.getElementById('hasUgCourseRow').style.display=['backbone','dualRole'].includes(sp)?'':'none';
+}
 function renderStatic(){
   document.querySelector('[data-path="profile.position"]').innerHTML=POSITIONS.map(p=>`<option value="${p.id}">${p.label}</option>`).join('');
   document.querySelector('[data-path="profile.special"]').innerHTML=SPECIALS.map(s=>`<option value="${s.id}">${s.label}</option>`).join('');
-  document.getElementById('refPos').innerHTML=POSITIONS.map(p=>`<tr><td>${p.label}</td><td>${p.threshold}</td><td>${p.funding||'不作要求'}</td></tr>`).join('');
+  document.getElementById('refPos').innerHTML=POSITIONS.map(p=>`<tr><td>${p.label}</td><td>${p.threshold}</td><td>${p.funding===null?'不作要求':p.funding}</td></tr>`).join('');
 }
 function renderAll(){
   const p=state.profile;
@@ -584,14 +657,11 @@ function renderAll(){
   set('[data-path="profile.position"]',p.position);set('[data-path="profile.special"]',p.special);
   set('[data-path="profile.workMonths"]',p.workMonths);
   set('[data-path="teaching.undergrad"]',state.teaching.undergrad);set('[data-path="teaching.grad"]',state.teaching.grad);
-  set('[data-path="research.funding.amount"]',state.research.funding.amount);
-  set('[data-path="research.funding.rank"]',state.research.funding.rank);
-  set('[data-path="research.funding.people"]',state.research.funding.people);
   set('[data-path="service.collegeDefined"]',state.service.collegeDefined);
   set('[data-path="periodic.exception"]',state.periodic.exception);
   document.getElementById('qualityPass').checked=!!p.qualityPass;
   document.getElementById('hasUgCourse').checked=!!p.hasUgCourse;
-  document.getElementById('specialMonths').style.display=['newLess6m','highTalent','fullTimeStudy','service','leave'].includes(p.special)?'':'none';
+  updateConditionalFields();
   renderLists();renderPeriodicYears();update();
 }
 function setPath(obj,path,val){
@@ -603,9 +673,11 @@ function update(){
   const c=calc();renderSummary(c);renderAnnual(c);
   document.querySelectorAll('[data-item-type]').forEach(row=>{
     const type=row.dataset.itemType,id=row.dataset.itemId;
-    const arr=type==='service'?state.service.items:state.research[type];
+    const arr=type==='service'?state.service.items:type==='funding'?state.research.fundingList:state.research[type];
     const it=arr.find(x=>x.id===id);
-    if(it){const s=row.querySelector('[data-role="score"]');if(s)s.textContent=type==='service'?serviceScore(it):itemScore(it)}
+    if(!it)return;
+    const s=row.querySelector('[data-role="score"]');
+    if(s)s.textContent=type==='service'?serviceScore(it):type==='funding'?fundingScore(it):itemScore(it);
   });
   save();
 }
@@ -616,16 +688,16 @@ document.addEventListener('input',e=>{
     let v=t.value;
     if(t.type==='number')v=num(v,0);
     setPath(state,t.dataset.path,v);
-    if(t.dataset.path==='profile.special')document.getElementById('specialMonths').style.display=['newLess6m','highTalent','fullTimeStudy','service','leave'].includes(v)?'':'none';
+    if(t.dataset.path==='profile.special')updateConditionalFields();
     update();return;
   }
   const row=t.closest('[data-item-type]');
   if(row&&t.dataset.field){
     const type=row.dataset.itemType;
-    const arr=type==='service'?state.service.items:state.research[type];
+    const arr=type==='service'?state.service.items:type==='funding'?state.research.fundingList:state.research[type];
     const it=arr.find(x=>x.id===row.dataset.itemId);
     if(!it)return;
-    it[t.dataset.field]=t.type==='number'?num(t.value,0):t.value;
+    it[t.dataset.field]=t.type==='number'?num(t.value,0):t.type==='checkbox'?t.checked:t.value;
     if(t.dataset.field==='category'&&type!=='service'){
       const cat=catById(type==='r1'?R1_CATS:R2_CATS,it.category);
       it.level=Object.keys(cat.levels)[0];it.stage=(STAGES[cat.stages||'none'])[0][0];
@@ -643,7 +715,8 @@ document.addEventListener('click',e=>{
   const add=e.target.closest('[data-add]');
   if(add){
     const type=add.dataset.add;
-    if(type==='service')state.service.items.push({id:uid(),item:SERVICE_ITEMS[0].id,count:1,rank:1,people:1});
+    if(type==='service')state.service.items.push({id:uid(),item:SERVICE_ITEMS[0].id,count:1,rank:1,people:1,months:12});
+    else if(type==='funding')state.research.fundingList.push({id:uid(),note:'',amount:0,rank:1,people:1});
     else{
       const cat=type==='r1'?R1_CATS[0]:R2_CATS[0];
       state.research[type].push({id:uid(),catType:type,category:cat.id,level:Object.keys(cat.levels)[0],role:'主编',stage:STAGES[cat.stages||'none'][0][0],rank:1,people:1,note:''});
@@ -654,6 +727,7 @@ document.addEventListener('click',e=>{
   if(rm){
     const id=rm.dataset.remove;
     ['r1','r2'].forEach(k=>state.research[k]=state.research[k].filter(x=>x.id!==id));
+    state.research.fundingList=state.research.fundingList.filter(x=>x.id!==id);
     state.service.items=state.service.items.filter(x=>x.id!==id);
     renderLists();update();return;
   }
@@ -679,21 +753,8 @@ document.getElementById('fileInput').onchange=e=>{
     try{
       const d=JSON.parse(r.result);
       if(!d||typeof d!=='object'||!d.profile||!d.research||!d.teaching||!d.service)throw new Error('结构不完整');
-      const base=defaultState();
-      state={
-        schemaVersion:d.schemaVersion||1, year:d.year||base.year,
-        profile:Object.assign({},base.profile,d.profile),
-        teaching:Object.assign({},base.teaching,d.teaching),
-        research:{
-          r1:Array.isArray(d.research.r1)?d.research.r1:[],
-          r2:Array.isArray(d.research.r2)?d.research.r2:[],
-          funding:Object.assign({},base.research.funding,d.research.funding||{})
-        },
-        service:{items:Array.isArray(d.service.items)?d.service.items:[],collegeDefined:num(d.service.collegeDefined,0)},
-        periodic:Object.assign({},base.periodic,d.periodic||{})
-      };
-      state.periodic.years=Array.isArray(state.periodic.years)&&state.periodic.years.length===3?state.periodic.years:base.periodic.years;
-      renderAll();toast('数据导入成功');
+      state=normalizeState(d);
+      renderAll();toast('数据导入成功（旧版数据已自动转换）');
     }catch(err){toast('导入失败：JSON 格式不正确（'+err.message+'）')}
     e.target.value='';
   };
@@ -705,12 +766,14 @@ document.getElementById('btnDemo').onclick=()=>{
   state.profile.name='示例教师';state.profile.position='08';state.profile.special='normal';
   state.teaching.undergrad=176;state.teaching.grad=16;
   state.research.r1.push({id:uid(),catType:'r1',category:'jxkt',level:'T5',stage:'both',rank:1,people:1,note:'校级教改项目'});
-  state.research.r2.push({id:uid(),catType:'r2',category:'kylw',level:'T2',stage:'done',rank:1,people:2,note:'SCI 二区论文'});
-  state.research.r2.push({id:uid(),catType:'r2',category:'zxxm',level:'T4',stage:'start',rank:1,people:3,note:'国家自然科学基金地区项目'});
-  state.research.funding={amount:12,rank:1,people:1};
-  state.service.items.push({id:uid(),item:'s18',count:4,rank:1,people:1});
-  state.service.items.push({id:uid(),item:'s20',count:1,rank:1,people:1});
-  state.periodic.years=[{y:448,funding:3.2,grade:'合格'},{y:162,funding:2.8,grade:'基本合格'},{y:185,funding:3.5,grade:'合格'}];
+  state.research.r2.push({id:uid(),catType:'r2',category:'kylw',level:'T2',stage:'done',rank:2,people:2,studentFirst:true,note:'学生一作 SCI 二区论文（导师署名）'});
+  state.research.r2.push({id:uid(),catType:'r2',category:'zxxm',level:'T4',stage:'start',rank:1,people:3,studentFirst:false,note:'国家自然科学基金地区项目'});
+  state.research.fundingList.push({id:uid(),note:'横向课题到账',amount:12,rank:1,people:1});
+  state.research.fundingList.push({id:uid(),note:'纵向课题到账',amount:5,rank:2,people:3});
+  state.service.items.push({id:uid(),item:'s18',count:4,rank:1,people:1,months:12});
+  state.service.items.push({id:uid(),item:'s20',count:1,rank:1,people:1,months:6});
+  state.periodic.years=[{y:0,funding:3.2,grade:'合格'},{y:162,funding:2.8,grade:'基本合格'},{y:185,funding:3.5,grade:'合格'}];
+  state.periodic.years[0].y=calc().Y;
   renderAll();toast('已填入示例数据');
 };
 renderStatic();renderAll();
