@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>教师岗位考核自助测算（供研究使用，结果仅供参考。打赏了也不负责. 😊）· 数学与统计学院</title>
+<title>教师岗位考核自助测算（供研究使用，结果仅供参考。打赏了也不负责. 😊）· 湖北民族大学</title>
 <link rel="stylesheet" href="assets/donate.css">
 <style>
   :root{
@@ -50,6 +50,9 @@
   .sum-item .lbl{font-size:11px;color:var(--muted);letter-spacing:.5px}
   .sum-item .val{font-size:20px;font-weight:800;margin-top:2px}
   .sum-item .val small{font-size:11px;font-weight:500;color:var(--muted)}
+  .sum-r-line{display:flex;align-items:baseline;justify-content:center;gap:6px}
+  .sum-r-val{font-size:20px;font-weight:800}
+  .sum-r-break{font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap}
   .grade-badge{display:inline-block;padding:5px 14px;border-radius:999px;font-weight:800;font-size:16px}
   .g-pass{background:#e6f7f0;color:var(--accent)}
   .g-basic{background:#fff3e3;color:var(--warn)}
@@ -153,8 +156,9 @@
         <div class="field"><label>考核年度</label><input type="number" data-path="year" min="2026" max="2030"></div>
       </div>
       <div class="row">
-        <div class="field"><label>学院 / 部门（可下拉选择，也可手动输入）</label><input type="text" data-path="profile.college" list="collegeList" placeholder="选择或输入学院 / 部门">
-          <datalist id="collegeList"></datalist>
+        <div class="field"><label>学院 / 部门</label>
+          <select id="collegeSelect"></select>
+          <input type="text" id="collegeCustom" data-path="profile.college" placeholder="请输入学院 / 部门名称" style="margin-top:6px" hidden>
         </div>
         <div class="field"><label>学科类别</label><select data-path="profile.discipline"></select></div>
       </div>
@@ -311,11 +315,29 @@ const DISCIPLINES = [
   {id:'humanities',label:'人文社会科学类'}
 ];
 const COLLEGES = [
-  '民族学与社会学学院','文学与传媒学院','外国语学院','数学与统计学院','经济与管理学院',
-  '法学院','马克思主义学院','体育学院','音乐舞蹈学院','美术与设计学院',
-  '化学与环境工程学院','生物与食品工程学院','医学部','林学园艺学院','信息工程学院',
-  '智能科学与工程学院','教师教育学院','国际教育学院','继续教育学院'
+  {name:'民族学与社会学学院',disc:'humanities'},
+  {name:'文学与传媒学院',disc:'humanities'},
+  {name:'外国语学院',disc:'humanities'},
+  {name:'经济与管理学院',disc:'humanities'},
+  {name:'法学院',disc:'humanities'},
+  {name:'马克思主义学院',disc:'humanities'},
+  {name:'体育学院',disc:'humanities'},
+  {name:'音乐舞蹈学院',disc:'humanities'},
+  {name:'美术与设计学院',disc:'humanities'},
+  {name:'教师教育学院',disc:'humanities'},
+  {name:'国际教育学院',disc:'humanities'},
+  {name:'继续教育学院',disc:'humanities'},
+  {name:'数学与统计学院',disc:'sci'},
+  {name:'化学与环境工程学院',disc:'sci'},
+  {name:'生物与食品工程学院',disc:'sci'},
+  {name:'医学部',disc:'sci'},
+  {name:'林学园艺学院',disc:'sci'},
+  {name:'信息工程学院',disc:'sci'},
+  {name:'智能科学与工程学院',disc:'sci'}
 ];
+const OTHER_COLLEGE='__other__';
+const DEFAULT_COLLEGE={sci:'数学与统计学院',humanities:'音乐舞蹈学院'};
+function collegeOf(name){return COLLEGES.find(c=>c.name===name);}
 const FUNDING_STD = {
   sci:{教授:5,副教授:4,讲师:3},
   humanities:{教授:3,副教授:2,讲师:1}
@@ -386,7 +408,8 @@ const REF = {
       ['T3','省社会科学优秀成果奖二等奖；省其它社会科学奖一等奖及以上；国家社科基金结项优秀；全国教育科学研究优秀成果奖三等奖；国家部委社科优秀成果奖一等奖及以上；湖北省“五个一工程”奖、屈原文艺奖；T0/T1 创作成果获官方金奖及以上'],
       ['T4','省社会科学优秀成果奖三等奖；省其它社会科学奖二等奖；国家部委社科优秀成果奖二等奖；国家部委其它社科奖一等奖及以上；社会奖励一等奖及以上；T0/T1 创作获官方银奖、T2 创作获官方金奖及以上'],
       ['T5','省其它社会科学奖三等奖；国家部委社科优秀成果奖三等奖；国家部委其它社科奖二等奖；社会奖励二等奖；T0/T1 创作获官方铜奖、T2 创作获官方银奖'],
-      ['T6','社会奖励三等奖；国家部委其它社科奖三等奖；教育厅、恩施州政府人文社科奖；T2 创作成果获官方铜奖']
+      ['T6','社会奖励三等奖；国家部委其它社科奖三等奖；教育厅、恩施州政府人文社科奖；T2 创作成果获官方铜奖'],
+      ['注','湖北省金编钟奖、金凤奖（职业组）对应 T2 级创作成果获奖认定级别（官方金/银/铜奖分别对应 T4/T5/T6）']
     ]
   }
 };
@@ -433,16 +456,16 @@ const R1_CATS = [
   {id:'jxff',name:'教学辅助用书',levels:{T1:10,T2:5,T3:3}}
 ];
 const R2_CATS = [
-  {id:'zxxm',name:'纵向科研项目（自然科学类）',levels:{T0:400,T1:200,T2:100,T3:70,T4:60,T5:35,T6:30,T7:10,T8:3},stages:'project'},
+  {id:'zxxm',name:'纵向科研项目',disc:true,levels:{T0:400,T1:200,T2:100,T3:70,T4:60,T5:35,T6:30,T7:10,T8:3},stages:'project'},
   {id:'hxxm',name:'横向科研项目（必须结项）',levels:{T0:60,T1:40,T2:35,T3:30,T4:25,T5:12,T6:7,T7:3,T8:1}},
-  {id:'kylw',name:'科学研究论文（自然科学类）',levels:{T0:100,T1:30,T2:20,T3:15,T4:10,T5:5,T6:2}},
+  {id:'kylw',name:'科学研究论文',disc:true,levels:{T0:100,T1:30,T2:20,T3:15,T4:10,T5:5,T6:2}},
   {id:'xzzz',name:'学术著作（画册）',levels:{T0:20,T1:15,T2:10,T3:5,T4:3}},
   {id:'zscq',name:'知识产权',levels:{T0:30,T1:25,T2:15,T3:5,T4:1}},
   {id:'jsbz',name:'技术标准',levels:{T0:100,T1:60,T2:20,T3:6}},
   {id:'cgzh',name:'成果转化',levels:{T0:40,T1:20,T2:15,T3:10,T4:5,T5:3,T6:1}},
   {id:'jczx',name:'决策咨询',levels:{T0:50,T1:30,T2:20,T3:15,T4:10,T5:5,T6:3}},
   {id:'cz',name:'创作',levels:{T0:10,T1:8,T2:6,T3:5,T4:3}},
-  {id:'kyjlj',name:'科研成果奖励（自然科学类）',levels:{T0:500,T1:300,T2:150,T3:80,T4:50,T5:15,T6:5}}
+  {id:'kyjlj',name:'科研成果奖励',disc:true,levels:{T0:500,T1:300,T2:150,T3:80,T4:50,T5:15,T6:5}}
 ];
 const SERVICE_ITEMS = [
   {id:'s01',cat:'学科建设与研究生教育类',name:'团队组织国际性专业学术会议',base:60},
@@ -569,6 +592,10 @@ function weight(rank,people){
   return .1/(people-4);
 }
 function catById(list,id){return list.find(c=>c.id===id)||list[0]}
+function catLabel(cat){
+  if(cat.disc){return cat.name+'（'+(REF[state.profile.discipline]||REF.sci).name+'）';}
+  return cat.name;
+}
 function baseScore(item){
   const cat=item.catType==='r1'?catById(R1_CATS,item.category):catById(R2_CATS,item.category);
   let v=cat.levels[item.level];
@@ -648,9 +675,9 @@ function calc(){
 }
 function renderSummary(c){
   document.getElementById('summary').innerHTML=`
-    <div class="sum-item"><div class="lbl">姓名 / 岗位</div><div class="val" style="font-size:15px">${state.profile.name||'未填写'}<br><small>${c.pos.label}</small></div></div>
+    <div class="sum-item"><div class="lbl">姓名 / 岗位</div><div class="val" style="font-size:14px;font-weight:400">${state.profile.name||'未填写'}<br><small>${c.pos.label}</small></div></div>
     <div class="sum-item"><div class="lbl">教学 T</div><div class="val">${c.T}<small> / 200</small></div></div>
-    <div class="sum-item"><div class="lbl">研究 R</div><div class="val">${round2(c.R)}<small> R1 ${round2(c.r1)} + R2 ${round2(c.r2)} + R3 ${round2(c.r3)}</small></div></div>
+    <div class="sum-item"><div class="sum-r-line"><span class="lbl">研究 R</span><span class="sum-r-val">${round2(c.R)}</span></div><div class="sum-r-break">R1 ${round2(c.r1)} + R2 ${round2(c.r2)} + R3 ${round2(c.r3)}</div></div>
     <div class="sum-item"><div class="lbl">公共服务 S</div><div class="val">${c.S}<small> / 60</small></div></div>
     <div class="sum-item" style="grid-column:span 2" title="Y = T + kR + S = ${c.T} + 2 × ${round2(c.R)} + ${c.S} = ${c.Y}"><div class="lbl">年度业绩积分 Y</div><div class="val" style="font-size:28px;color:var(--brand)">${c.Y}<small> / ${c.needType==='kr'?'kR 标准':'标准'} ${c.need}</small></div></div>
     <div class="sum-item"><div class="lbl">年度考核等次（参考）</div><div class="val" style="font-size:14px"><span class="grade-badge ${c.grade}">${c.gradeText}</span></div></div>`;
@@ -702,7 +729,7 @@ function itemRow(item){
   if(!levels.includes(item.level))item.level=levels[0];
   const stages=STAGES[cat.stages||'none'];
   if(!stages.some(s=>s[0]===item.stage))item.stage=stages[0][0];
-  const opts=cats.map(c=>`<option value="${c.id}" ${c.id===item.category?'selected':''}>${c.name}</option>`).join('');
+  const opts=cats.map(c=>`<option value="${c.id}" ${c.id===item.category?'selected':''}>${catLabel(c)}</option>`).join('');
   const levOpts=levels.map(l=>`<option value="${l}" ${l===item.level?'selected':''}>${l}</option>`).join('');
   const roleOpts=cat.roles?`<div class="mini"><label>角色</label><select data-field="role"><option ${item.role==='主编'?'selected':''}>主编</option><option ${item.role==='副主编'?'selected':''}>副主编</option></select></div>`:'';
   const stageOpts=`<div class="mini"><label>阶段</label><select data-field="stage">${stages.map(s=>`<option value="${s[0]}" ${s[0]===item.stage?'selected':''}>${s[1]}</option>`).join('')}</select></div>`;
@@ -772,13 +799,34 @@ function renderStatic(){
   document.querySelector('[data-path="profile.position"]').innerHTML=POSITIONS.map(p=>`<option value="${p.id}">${p.label}</option>`).join('');
   document.querySelector('[data-path="profile.special"]').innerHTML=SPECIALS.map(s=>`<option value="${s.id}">${s.label}</option>`).join('');
   document.querySelector('[data-path="profile.discipline"]').innerHTML=DISCIPLINES.map(d=>`<option value="${d.id}">${d.label}</option>`).join('');
-  document.getElementById('collegeList').innerHTML=COLLEGES.map(c=>`<option value="${c}">`).join('');
+  renderCollegeSelect();
+}
+function renderCollegeSelect(){
+  const sel=document.getElementById('collegeSelect');
+  const grp=(label,list)=>`<optgroup label="${label}">${list.map(c=>`<option value="${c.name}">${c.name}</option>`).join('')}</optgroup>`;
+  const sci=COLLEGES.filter(c=>c.disc==='sci');
+  const hum=COLLEGES.filter(c=>c.disc==='humanities');
+  sel.innerHTML=grp('自然科学类',sci)+grp('人文社会科学类',hum)+`<option value="${OTHER_COLLEGE}">其他（手动输入）</option>`;
+}
+function syncCollegeUI(){
+  const sel=document.getElementById('collegeSelect');
+  const custom=document.getElementById('collegeCustom');
+  const val=state.profile.college||'';
+  if(collegeOf(val)){sel.value=val;custom.hidden=true;}
+  else{sel.value=OTHER_COLLEGE;custom.hidden=false;if(custom.value!==val)custom.value=val;}
+}
+function refreshCatOptions(){
+  const d=(REF[state.profile.discipline]||REF.sci).name;
+  document.querySelectorAll('#list-r2 [data-field="category"] option').forEach(o=>{
+    const cat=catById(R2_CATS,o.value);
+    if(cat&&cat.disc)o.textContent=cat.name+'（'+d+'）';
+  });
 }
 function renderAll(){
   const p=state.profile;
   const set=(sel,val)=>{const e=document.querySelector(sel);if(e)e.value=val};
   set('[data-path="year"]',state.year);set('[data-path="profile.name"]',p.name);
-  set('[data-path="profile.college"]',p.college);set('[data-path="profile.discipline"]',p.discipline);
+  set('[data-path="profile.discipline"]',p.discipline);
   set('[data-path="profile.position"]',p.position);set('[data-path="profile.special"]',p.special);
   set('[data-path="profile.workMonths"]',p.workMonths);
   set('[data-path="teaching.undergrad"]',state.teaching.undergrad);set('[data-path="teaching.grad"]',state.teaching.grad);
@@ -787,6 +835,7 @@ function renderAll(){
   document.getElementById('qualityPass').checked=!!p.qualityPass;
   document.getElementById('hasUgCourse').checked=!!p.hasUgCourse;
   updateConditionalFields();
+  syncCollegeUI();
   renderRef();
   renderLists();renderPeriodicYears();update();
 }
@@ -815,7 +864,13 @@ document.addEventListener('input',e=>{
     if(t.type==='number')v=num(v,0);
     setPath(state,t.dataset.path,v);
     if(t.dataset.path==='profile.special')updateConditionalFields();
-    if(t.dataset.path==='profile.discipline')renderRef();
+    if(t.dataset.path==='profile.discipline'){
+      renderRef();
+      const c=collegeOf(state.profile.college);
+      if(!c||c.disc!==state.profile.discipline)state.profile.college=DEFAULT_COLLEGE[state.profile.discipline];
+      syncCollegeUI();
+      refreshCatOptions();
+    }
     update();return;
   }
   const row=t.closest('[data-item-type]');
@@ -836,6 +891,27 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='collegeSelect'){
+    const custom=document.getElementById('collegeCustom');
+    if(t.value===OTHER_COLLEGE){
+      if(collegeOf(state.profile.college))state.profile.college='';
+      custom.hidden=false;custom.focus();
+      save();
+    }else{
+      state.profile.college=t.value;custom.hidden=true;
+      const c=collegeOf(t.value);
+      if(c){
+        state.profile.discipline=c.disc;
+        document.querySelector('[data-path="profile.discipline"]').value=c.disc;
+        renderRef();
+        refreshCatOptions();
+        update();
+      }else{
+        save();
+      }
+    }
+    return;
+  }
   if(t.dataset.path&&t.tagName==='SELECT'){setPath(state,t.dataset.path,t.value);update()}
 });
 document.addEventListener('click',e=>{
