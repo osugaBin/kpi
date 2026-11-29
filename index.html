@@ -533,8 +533,8 @@ const LS_KEY = 'hbmu_kpi_v1';
 function uid(){return Math.random().toString(36).slice(2,10)}
 function defaultState(){
   return {
-    schemaVersion:2, year:2026,
-    profile:{name:'',college:'数学与统计学院',discipline:'sci',position:'08',special:'normal',workMonths:12,qualityPass:true,hasUgCourse:true},
+    schemaVersion:3, year:2026,
+    profile:{name:'',college:'数学与统计学院',discipline:'sci',position:'',special:'',workMonths:'',qualityPass:true,hasUgCourse:true},
     teaching:{undergrad:0,grad:0},
     research:{r1:[],r2:[],fundingList:[]},
     service:{items:[],collegeDefined:0},
@@ -562,9 +562,15 @@ function normalizeState(d){
   fundingList=fundingList.map(x=>({id:x.id||uid(),note:x.note||'',amount:num(x.amount,0),rank:num(x.rank,1),people:num(x.people,1)}));
   const items=Array.isArray((d.service||{}).items)?d.service.items.map(x=>Object.assign({months:12},x)):[];
   const years=(Array.isArray((d.periodic||{}).years)&&d.periodic.years.length===3)?d.periodic.years.map(x=>Object.assign({},x)):base.periodic.years;
+  const profile=Object.assign({},base.profile,d.profile||{});
+  if((d.schemaVersion||0)<3){
+    // 旧版本默认预选了岗位/人员类别/月数，迁移为“留空”（学科类别保留默认自然科学类）
+    profile.position='';profile.special='';profile.workMonths='';
+  }
+  if(!profile.discipline)profile.discipline='sci';
   return {
-    schemaVersion:2, year:d.year||base.year,
-    profile:Object.assign({},base.profile,d.profile||{}),
+    schemaVersion:3, year:d.year||base.year,
+    profile,
     teaching:Object.assign({},base.teaching,d.teaching||{}),
     research:{
       r1:Array.isArray(research.r1)?research.r1.map(x=>normalizeItem(x,'r1')):[],
@@ -621,6 +627,9 @@ function serviceScore(it){
   return round2(base*num(it.count,1)*weight(it.rank,it.people)*num(it.months,12)/12);
 }
 function calc(){
+  if(!state.profile.position || !state.profile.special){
+    return {incomplete:true,pos:null,special:state.profile.special,T:0,R:0,r1:0,r2:0,r3:0,S:0,sRaw:0,Y:0,hoursRequired:MIN_UG,hoursOk:false,need:0,needType:'y',grade:'g-na',gradeText:'待测算',reason:'请先选择「岗位等级」和「人员类别 / 特殊情形」。'};
+  }
   const pos=catById(POSITIONS,state.profile.position);
   const special=state.profile.special;
   const months=num(state.profile.workMonths,12);
@@ -674,6 +683,10 @@ function calc(){
   return {pos,special,T,R,r1,r2,r3,S,sRaw,Y,hoursRequired,hoursOk,need,needType,grade,gradeText,reason};
 }
 function renderSummary(c){
+  if(c.incomplete){
+    document.getElementById('summary').innerHTML=`<div class="sum-item" style="grid-column:1/-1;border-right:none"><div class="lbl">年度考核测算</div><div class="val" style="font-size:14px;color:var(--muted);font-weight:400">请先在上方选择「岗位等级」和「人员类别 / 特殊情形」</div></div>`;
+    return;
+  }
   document.getElementById('summary').innerHTML=`
     <div class="sum-item"><div class="lbl">姓名 / 岗位</div><div class="val" style="font-size:14px;font-weight:400">${state.profile.name||'未填写'}<br><small>${c.pos.label}</small></div></div>
     <div class="sum-item"><div class="lbl">教学 T</div><div class="val">${c.T}<small> / 200</small></div></div>
@@ -683,6 +696,11 @@ function renderSummary(c){
     <div class="sum-item"><div class="lbl">年度考核等次（参考）</div><div class="val" style="font-size:14px"><span class="grade-badge ${c.grade}">${c.gradeText}</span></div></div>`;
 }
 function renderAnnual(c){
+  if(c.incomplete){
+    const tip='<div class="result-line"><span>提示</span><b style="max-width:65%;text-align:right">请先选择岗位等级和人员类别后再进行测算</b></div>';
+    ['annualResult','teachingResult','fundingResult','serviceResult','periodicResult'].forEach(id=>{document.getElementById(id).innerHTML=tip});
+    return;
+  }
   document.getElementById('annualResult').innerHTML=`
     <h3>年度考核测算： <span class="grade-badge ${c.grade}">${c.gradeText}</span></h3>
     <div class="result-line"><span>${c.needType==='kr'?'研究工作量 kR 折算标准':'适用 Y 标准'}</span><b>${c.need} 分${c.needType==='kr'?'（当前 kR = '+round2(K*c.R)+'）':''}</b></div>
@@ -796,8 +814,8 @@ function updateConditionalFields(){
   document.getElementById('hasUgCourseRow').style.display=['backbone','dualRole'].includes(sp)?'':'none';
 }
 function renderStatic(){
-  document.querySelector('[data-path="profile.position"]').innerHTML=POSITIONS.map(p=>`<option value="${p.id}">${p.label}</option>`).join('');
-  document.querySelector('[data-path="profile.special"]').innerHTML=SPECIALS.map(s=>`<option value="${s.id}">${s.label}</option>`).join('');
+  document.querySelector('[data-path="profile.position"]').innerHTML='<option value="">请选择岗位等级</option>'+POSITIONS.map(p=>`<option value="${p.id}">${p.label}</option>`).join('');
+  document.querySelector('[data-path="profile.special"]').innerHTML='<option value="">请选择人员类别 / 特殊情形</option>'+SPECIALS.map(s=>`<option value="${s.id}">${s.label}</option>`).join('');
   document.querySelector('[data-path="profile.discipline"]').innerHTML=DISCIPLINES.map(d=>`<option value="${d.id}">${d.label}</option>`).join('');
   renderCollegeSelect();
 }
@@ -966,7 +984,7 @@ document.getElementById('fileInput').onchange=e=>{
 document.getElementById('btnReset').onclick=()=>{if(confirm('确定清空所有数据吗？建议先下载 JSON 备份。')){state=defaultState();renderAll();toast('已清空')}};
 document.getElementById('btnDemo').onclick=()=>{
   state=defaultState();
-  state.profile.name='示例教师';state.profile.position='08';state.profile.special='normal';
+  state.profile.name='Dr.X';state.profile.position='07';state.profile.special='normal';
   state.teaching.undergrad=176;state.teaching.grad=16;
   state.research.r1.push({id:uid(),catType:'r1',category:'jxkt',level:'T5',stage:'both',rank:1,people:1,note:'校级教改项目'});
   state.research.r2.push({id:uid(),catType:'r2',category:'kylw',level:'T2',stage:'done',rank:2,people:2,studentFirst:true,note:'学生一作 SCI 二区论文（导师署名）'});
@@ -974,8 +992,8 @@ document.getElementById('btnDemo').onclick=()=>{
   state.research.fundingList.push({id:uid(),note:'横向课题到账',amount:12,rank:1,people:1});
   state.research.fundingList.push({id:uid(),note:'纵向课题到账',amount:5,rank:2,people:3});
   state.service.items.push({id:uid(),item:'s18',count:4,rank:1,people:1,months:12});
-  state.service.items.push({id:uid(),item:'s20',count:1,rank:1,people:1,months:6});
-  state.periodic.years=[{y:0,funding:3.2,grade:'合格'},{y:162,funding:2.8,grade:'基本合格'},{y:185,funding:3.5,grade:'合格'}];
+  state.service.items.push({id:uid(),item:'s14',count:1,rank:1,people:1,months:12});
+  state.periodic.years=[{y:0,funding:4.5,grade:'合格'},{y:210,funding:4.0,grade:'合格'},{y:220,funding:4.2,grade:'合格'}];
   state.periodic.years[0].y=calc().Y;
   renderAll();toast('已填入示例数据');
 };
