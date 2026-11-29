@@ -627,11 +627,8 @@ function serviceScore(it){
   return round2(base*num(it.count,1)*weight(it.rank,it.people)*num(it.months,12)/12);
 }
 function calc(){
-  if(!state.profile.position || !state.profile.special){
-    return {incomplete:true,pos:null,special:state.profile.special,T:0,R:0,r1:0,r2:0,r3:0,S:0,sRaw:0,Y:0,hoursRequired:MIN_UG,hoursOk:false,need:0,needType:'y',grade:'g-na',gradeText:'待测算',reason:'请先选择「岗位等级」和「人员类别 / 特殊情形」。'};
-  }
-  const pos=catById(POSITIONS,state.profile.position);
   const special=state.profile.special;
+  const pos=state.profile.position?catById(POSITIONS,state.profile.position):null;
   const months=num(state.profile.workMonths,12);
   const totalH=num(state.teaching.undergrad)+num(state.teaching.grad);
   const T=Math.min(T_CAP,Math.round(totalH/MIN_UG*60));
@@ -642,6 +639,10 @@ function calc(){
   const sRaw=state.service.items.reduce((a,x)=>a+serviceScore(x),0)+num(state.service.collegeDefined);
   const S=Math.min(S_CAP,round2(sRaw));
   const Y=round2(T+K*R+S);
+
+  if(!pos || !special){
+    return {incomplete:true,pos,special,T,R,r1,r2,r3,S,sRaw,Y,hoursRequired:MIN_UG,hoursOk:null,need:null,needType:'y',grade:'g-na',gradeText:'待选择',reason:'选择岗位等级和人员类别后，即可判定考核等次。'};
+  }
 
   const hoursRequired=MIN_UG;
   let hoursOk;
@@ -683,34 +684,33 @@ function calc(){
   return {pos,special,T,R,r1,r2,r3,S,sRaw,Y,hoursRequired,hoursOk,need,needType,grade,gradeText,reason};
 }
 function renderSummary(c){
-  if(c.incomplete){
-    document.getElementById('summary').innerHTML=`<div class="sum-item" style="grid-column:1/-1;border-right:none"><div class="lbl">年度考核测算</div><div class="val" style="font-size:14px;color:var(--muted);font-weight:400">请先在上方选择「岗位等级」和「人员类别 / 特殊情形」</div></div>`;
-    return;
-  }
+  const posLabel=c.pos?c.pos.label:'待选择岗位';
+  const needText=c.need===null?'待选择':(c.needType==='kr'?'kR 标准':'标准')+' '+c.need;
   document.getElementById('summary').innerHTML=`
-    <div class="sum-item"><div class="lbl">姓名 / 岗位</div><div class="val" style="font-size:14px;font-weight:400">${state.profile.name||'未填写'}<br><small>${c.pos.label}</small></div></div>
+    <div class="sum-item"><div class="lbl">姓名 / 岗位</div><div class="val" style="font-size:14px;font-weight:400">${state.profile.name||'未填写'}<br><small>${posLabel}</small></div></div>
     <div class="sum-item"><div class="lbl">教学 T</div><div class="val">${c.T}<small> / 200</small></div></div>
     <div class="sum-item"><div class="sum-r-line"><span class="lbl">研究 R</span><span class="sum-r-val">${round2(c.R)}</span></div><div class="sum-r-break">R1 ${round2(c.r1)} + R2 ${round2(c.r2)} + R3 ${round2(c.r3)}</div></div>
     <div class="sum-item"><div class="lbl">公共服务 S</div><div class="val">${c.S}<small> / 60</small></div></div>
-    <div class="sum-item" style="grid-column:span 2" title="Y = T + kR + S = ${c.T} + 2 × ${round2(c.R)} + ${c.S} = ${c.Y}"><div class="lbl">年度业绩积分 Y</div><div class="val" style="font-size:28px;color:var(--brand)">${c.Y}<small> / ${c.needType==='kr'?'kR 标准':'标准'} ${c.need}</small></div></div>
+    <div class="sum-item" style="grid-column:span 2" title="Y = T + kR + S = ${c.T} + 2 × ${round2(c.R)} + ${c.S} = ${c.Y}"><div class="lbl">年度业绩积分 Y</div><div class="val" style="font-size:28px;color:var(--brand)">${c.Y}<small> / ${needText}</small></div></div>
     <div class="sum-item"><div class="lbl">年度考核等次（参考）</div><div class="val" style="font-size:14px"><span class="grade-badge ${c.grade}">${c.gradeText}</span></div></div>`;
 }
 function renderAnnual(c){
   if(c.incomplete){
-    const tip='<div class="result-line"><span>提示</span><b style="max-width:65%;text-align:right">请先选择岗位等级和人员类别后再进行测算</b></div>';
-    ['annualResult','teachingResult','fundingResult','serviceResult','periodicResult'].forEach(id=>{document.getElementById(id).innerHTML=tip});
-    return;
+    document.getElementById('annualResult').innerHTML=`
+      <h3>年度考核测算： <span class="grade-badge g-na">待选择</span></h3>
+      <div class="result-line"><span>提示</span><b style="max-width:65%;text-align:right">${c.reason}</b></div>`;
+  } else {
+    document.getElementById('annualResult').innerHTML=`
+      <h3>年度考核测算： <span class="grade-badge ${c.grade}">${c.gradeText}</span></h3>
+      <div class="result-line"><span>${c.needType==='kr'?'研究工作量 kR 折算标准':'适用 Y 标准'}</span><b>${c.need} 分${c.needType==='kr'?'（当前 kR = '+round2(K*c.R)+'）':''}</b></div>
+      <div class="result-line"><span>本科最低教学工作量</span><b>${c.special==='highTalent'?'不作要求（仅考核 kR）':c.special==='dualRole'?'不作要求（仅需 1 门本科课）':c.special==='backbone'?'本科 + 研究生合计 ≥ 160（当前 '+num(state.teaching.undergrad)+' + '+num(state.teaching.grad)+'）':c.special==='newLess6m'?'160 学时（已完成本科 '+num(state.teaching.undergrad)+'），具体要求以通知为准':'160 学时（已完成本科 '+num(state.teaching.undergrad)+'）'}</b></div>
+      <div class="result-line"><span>判定说明</span><b style="max-width:65%;text-align:right">${c.reason}</b></div>`;
   }
-  document.getElementById('annualResult').innerHTML=`
-    <h3>年度考核测算： <span class="grade-badge ${c.grade}">${c.gradeText}</span></h3>
-    <div class="result-line"><span>${c.needType==='kr'?'研究工作量 kR 折算标准':'适用 Y 标准'}</span><b>${c.need} 分${c.needType==='kr'?'（当前 kR = '+round2(K*c.R)+'）':''}</b></div>
-    <div class="result-line"><span>本科最低教学工作量</span><b>${c.special==='highTalent'?'不作要求（仅考核 kR）':c.special==='dualRole'?'不作要求（仅需 1 门本科课）':c.special==='backbone'?'本科 + 研究生合计 ≥ 160（当前 '+num(state.teaching.undergrad)+' + '+num(state.teaching.grad)+'）':c.special==='newLess6m'?'160 学时（已完成本科 '+num(state.teaching.undergrad)+'），具体要求以通知为准':'160 学时（已完成本科 '+num(state.teaching.undergrad)+'）'}</b></div>
-    <div class="result-line"><span>判定说明</span><b style="max-width:65%;text-align:right">${c.reason}</b></div>`;
   document.getElementById('teachingResult').innerHTML=`
     <h3>教学工作量积分 T</h3>
     <div class="result-line"><span>教学总标准学时 A</span><b>${num(state.teaching.undergrad)+num(state.teaching.grad)}</b></div>
     <div class="result-line"><span>T = A ÷ 160 × 60（四舍五入）</span><b>${c.T} 分（上限 200）</b></div>
-    <div class="result-line"><span>本科最低学时要求</span><b style="color:${c.hoursOk?'var(--accent)':'var(--bad)'}">${(c.special==='highTalent'||c.special==='dualRole')?'不作要求':c.special==='backbone'?(num(state.teaching.undergrad)+num(state.teaching.grad)>=160?'已冲抵达标':'未达标'):(num(state.teaching.undergrad)>=160?'已完成':'未完成')}</b></div>`;
+    <div class="result-line"><span>本科最低学时要求</span><b style="color:${c.hoursOk===null?'var(--muted)':(c.hoursOk?'var(--accent)':'var(--bad)')}">${c.hoursOk===null?'选择人员类别后判定':(c.special==='highTalent'||c.special==='dualRole')?'不作要求':c.special==='backbone'?(num(state.teaching.undergrad)+num(state.teaching.grad)>=160?'已冲抵达标':'未达标'):(num(state.teaching.undergrad)>=160?'已完成':'未完成')}</b></div>`;
   document.getElementById('fundingResult').innerHTML=`
     <h3>到账经费积分 R3</h3>
     <div class="result-line"><span>共 ${state.research.fundingList.length} 条记录，逐条按 金额 × 10 × 合作权重 求和</span><b>${round2(c.r3)} 分</b></div>`;
@@ -718,6 +718,12 @@ function renderAnnual(c){
     <h3>公共服务积分 S</h3>
     <div class="result-line"><span>各项合计（含学院自定 ${num(state.service.collegeDefined)} 分）</span><b>${round2(c.sRaw)} 分</b></div>
     <div class="result-line"><span>计入年度积分（上限 60）</span><b>${c.S} 分</b></div>`;
+  if(c.incomplete){
+    document.getElementById('periodicResult').innerHTML=`
+      <h3>聘期考核结论： <span class="grade-badge g-na">待选择</span></h3>
+      <div class="result-line"><span>提示</span><b style="max-width:65%;text-align:right">选择岗位等级后即可测算聘期结论</b></div>`;
+    return;
+  }
   const p=state.periodic,ys=p.years,avgY=ys.reduce((a,x)=>a+num(x.y),0)/3,avgF=ys.reduce((a,x)=>a+num(x.funding),0)/3;
   const yNeed=state.profile.special==='dualRole'?c.pos.threshold/2:c.pos.threshold;
   const fNeed=fundNeed(c.pos,state.profile.discipline);
