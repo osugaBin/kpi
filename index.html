@@ -153,7 +153,9 @@
         <div class="field"><label>考核年度</label><input type="number" data-path="year" min="2026" max="2030"></div>
       </div>
       <div class="row">
-        <div class="field"><label>学院 / 部门</label><input type="text" data-path="profile.college" placeholder="例如：数学与统计学院"></div>
+        <div class="field"><label>学院 / 部门（可下拉选择，也可手动输入）</label><input type="text" data-path="profile.college" list="collegeList" placeholder="选择或输入学院 / 部门">
+          <datalist id="collegeList"></datalist>
+        </div>
         <div class="field"><label>学科类别</label><select data-path="profile.discipline"></select></div>
       </div>
       <div class="field"><label>岗位等级</label><select data-path="profile.position"></select></div>
@@ -307,6 +309,12 @@ const POSITIONS = [
 const DISCIPLINES = [
   {id:'sci',label:'自然科学类'},
   {id:'humanities',label:'人文社会科学类'}
+];
+const COLLEGES = [
+  '民族学与社会学学院','文学与传媒学院','外国语学院','数学与统计学院','经济与管理学院',
+  '法学院','马克思主义学院','体育学院','音乐舞蹈学院','美术与设计学院',
+  '化学与环境工程学院','生物与食品工程学院','医学部','林学园艺学院','信息工程学院',
+  '智能科学与工程学院','教师教育学院','国际教育学院','继续教育学院'
 ];
 const FUNDING_STD = {
   sci:{教授:5,副教授:4,讲师:3},
@@ -764,6 +772,7 @@ function renderStatic(){
   document.querySelector('[data-path="profile.position"]').innerHTML=POSITIONS.map(p=>`<option value="${p.id}">${p.label}</option>`).join('');
   document.querySelector('[data-path="profile.special"]').innerHTML=SPECIALS.map(s=>`<option value="${s.id}">${s.label}</option>`).join('');
   document.querySelector('[data-path="profile.discipline"]').innerHTML=DISCIPLINES.map(d=>`<option value="${d.id}">${d.label}</option>`).join('');
+  document.getElementById('collegeList').innerHTML=COLLEGES.map(c=>`<option value="${c}">`).join('');
 }
 function renderAll(){
   const p=state.profile;
